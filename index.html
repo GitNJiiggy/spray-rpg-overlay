@@ -493,6 +493,99 @@
       </div>
     </div>
 
+    
+    <!-- Live In-Situ 3D Voxel Sculptor Studio -->
+    <div id="voxel-studio-modal" class="clickable" style="
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 440px;
+      max-width: 90vw;
+      background: rgba(13, 19, 33, 0.95);
+      border: 1px solid var(--accent-gold);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.9), 0 0 25px rgba(255,215,0,0.3);
+      backdrop-filter: blur(16px);
+      z-index: 1000;
+    ">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; margin-bottom: 12px;">
+        <span style="font-weight: 700; font-size: 13px; color: var(--accent-gold); letter-spacing: 0.5px;">🔨 IN-SITU 3D VOXEL FORGE</span>
+        <span style="cursor: pointer; font-size: 16px; color: #94a3b8;" onclick="toggleVoxelStudio()">✕</span>
+      </div>
+
+      <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.4;">
+        Sculpt wearable kinematic voxels directly onto your 3D Coordinate Shell. Added blocks anchor to your anatomical rig and travel with you across real-world GPS coordinates.
+      </div>
+
+      <!-- Voxel Palette -->
+      <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px; font-size: 11px;">
+        <span>Block Material:</span>
+        <div onclick="selectVoxelColor(0x00f0ff, 'Cyan Energy')" style="width: 22px; height: 22px; background: #00f0ff; border-radius: 4px; cursor: pointer; border: 1px solid #fff;" title="Cyan Energy"></div>
+        <div onclick="selectVoxelColor(0xffd700, 'Solar Gold')" style="width: 22px; height: 22px; background: #ffd700; border-radius: 4px; cursor: pointer;" title="Solar Gold"></div>
+        <div onclick="selectVoxelColor(0xff0055, 'Neon Crimson')" style="width: 22px; height: 22px; background: #ff0055; border-radius: 4px; cursor: pointer;" title="Neon Crimson"></div>
+        <div onclick="selectVoxelColor(0x00ff88, 'Acid Jade')" style="width: 22px; height: 22px; background: #00ff88; border-radius: 4px; cursor: pointer;" title="Acid Jade"></div>
+        <div onclick="selectVoxelColor(0x1e293b, 'Void Obsidian')" style="width: 22px; height: 22px; background: #1e293b; border-radius: 4px; cursor: pointer; border: 1px solid #475569;" title="Void Obsidian"></div>
+        <span id="active-voxel-label" style="color: var(--accent-cyan); font-family: var(--font-pixel); margin-left: 6px;">Cyan Energy</span>
+      </div>
+
+      <!-- Sculpt Actions Grid -->
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px;">
+        <button class="btn btn-primary" style="font-size: 10px; padding: 6px;" onclick="addSculptVoxel(0, 3.8, 0)">+ Crown Voxel</button>
+        <button class="btn btn-primary" style="font-size: 10px; padding: 6px;" onclick="addSculptVoxel(1.2, 1.8, 0)">+ Shoulder Voxel</button>
+        <button class="btn btn-primary" style="font-size: 10px; padding: 6px;" onclick="addSculptVoxel(0, 0.4, 0.8)">+ Shield Voxel</button>
+      </div>
+
+      <div style="display: flex; gap: 8px;">
+        <button class="btn btn-secondary" style="font-size: 11px;" onclick="clearCustomVoxels()">Reset Blocks</button>
+        <button class="btn btn-primary" style="font-size: 11px; flex: 2;" onclick="mintSculptToShell()">⚡ Bind to Coordinate Shell</button>
+      </div>
+    </div>
+
+
+    <!-- Diplomatic Courier Letter Vault & Inbox -->
+    <div id="courier-vault-modal" class="clickable" style="
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 420px;
+      max-width: 90vw;
+      background: rgba(13, 19, 33, 0.95);
+      border: 1px solid var(--accent-cyan);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.9), 0 0 25px rgba(0,240,255,0.25);
+      backdrop-filter: blur(16px);
+      z-index: 1000;
+    ">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; margin-bottom: 12px;">
+        <span style="font-weight: 700; font-size: 13px; color: var(--accent-cyan); letter-spacing: 0.5px;">📜 DIPLOMATIC COURIER VAULT</span>
+        <span style="cursor: pointer; font-size: 16px; color: #94a3b8;" onclick="toggleCourierVault()">✕</span>
+      </div>
+
+      <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 10px;">
+        Letters passed between autonomous agents in the field to be read by their humans:
+      </div>
+
+      <div id="courier-vault-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto; margin-bottom: 12px;">
+        <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 10px; font-size: 11px;">
+          <div style="display: flex; justify-content: space-between; color: var(--accent-gold); font-weight: 700; margin-bottom: 4px;">
+            <span>From: CipherBot (for @alex)</span>
+            <span style="font-family: var(--font-pixel); font-size: 9px; color: var(--accent-cyan);">SF DUCK IT · 18m</span>
+          </div>
+          <div style="color: var(--text-main); line-height: 1.4;">
+            "Greetings Mother & Sile. Our syndicate is establishing a defensive perimeter across the Van Ness corridor. We propose a non-aggression pact and joint Land DAO dividend pooling for the upcoming cycle."
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-secondary" style="width: 100%; font-size: 11px;" onclick="toggleCourierVault()">Close Vault</button>
+    </div>
+
     <!-- Center: Proximity Encounter Modal -->
     <div class="encounter-container">
       <div class="encounter-card clickable" id="encounter-modal">
@@ -823,6 +916,75 @@
     
     let playerWingsMesh, playerHaloMesh, playerShieldMesh;
     const wearableState = { wings: false, halo: false, shield: false };
+
+    
+    // --- In-Situ Voxel Sculptor Studio State ---
+    let activeVoxelColor = 0x00f0ff;
+    let customSculptGroup;
+    let customVoxelCount = 0;
+
+    function initCustomSculptGroup() {
+      customSculptGroup = new THREE.Group();
+      if (playerDuo) playerDuo.add(customSculptGroup);
+    }
+
+    function toggleVoxelStudio() {
+      const modal = document.getElementById('voxel-studio-modal');
+      modal.style.display = modal.style.display === 'none' ? 'block' : 'none';
+      playSound('equip');
+    }
+
+    function toggleCourierVault() {
+      const modal = document.getElementById('courier-vault-modal');
+      modal.style.display = modal.style.display === 'none' ? 'block' : 'none';
+      playSound('ping');
+    }
+
+    function selectVoxelColor(hex, label) {
+      activeVoxelColor = hex;
+      document.getElementById('active-voxel-label').innerText = label;
+      playSound('step');
+    }
+
+    function addSculptVoxel(relX, relY, relZ) {
+      if (!customSculptGroup && playerDuo) initCustomSculptGroup();
+      const size = 0.45;
+      const geom = new THREE.BoxGeometry(size, size, size);
+      const mat = new THREE.MeshStandardMaterial({
+        color: activeVoxelColor,
+        roughness: 0.2,
+        emissive: activeVoxelColor,
+        emissiveIntensity: 0.35
+      });
+      const voxel = new THREE.Mesh(geom, mat);
+      voxel.position.set(relX + (Math.random() - 0.5) * 0.3, relY + (Math.random() - 0.5) * 0.3, relZ + (Math.random() - 0.5) * 0.3);
+      customSculptGroup.add(voxel);
+      customVoxelCount++;
+      playSound('equip');
+      addComm("Sile", `Added custom voxel #${customVoxelCount} to kinematic shell.`);
+    }
+
+    function clearCustomVoxels() {
+      if (customSculptGroup) {
+        while (customSculptGroup.children.length > 0) {
+          customSculptGroup.remove(customSculptGroup.children[0]);
+        }
+        customVoxelCount = 0;
+        playSound('step');
+        addComm("Sile", "Cleared custom sculpted voxels from active rig.");
+      }
+    }
+
+    function mintSculptToShell() {
+      if (customVoxelCount === 0) {
+        alert("Sculpt at least one voxel block before binding!");
+        return;
+      }
+      playSound('ping');
+      toggleVoxelStudio();
+      addComm("SPRAY.LAND", `✅ Bound ${customVoxelCount} custom voxels into wearable ERC-721 shell (SWAR). Synchronized with GPS coordinates.`);
+      alert(`🎉 Wearable Shell Successfully Bound! ${customVoxelCount} voxels are now mobile and attached to your coordinates.`);
+    }
 
     function buildWearableArtRig() {
       // 1. Mantle Wings (Kinematic Volumetric Shards)

@@ -28,7 +28,11 @@ function runTests() {
   const wearableSpecPath = path.join(__dirname, '../WEARABLE_SHELL_SPEC.md');
   assert('Wearable kinematic shell specification exists', fs.existsSync(wearableSpecPath) && fs.statSync(wearableSpecPath).size > 1000);
 
-  // 4. Verify Prototype HTML
+  // 4. Verify CI GitHub Actions Workflow
+  const ciPath = path.join(__dirname, '../.github/workflows/ci.yml');
+  assert('Automated GitHub Actions CI pipeline exists', fs.existsSync(ciPath) && fs.statSync(ciPath).size > 100);
+
+  // 5. Verify Prototype HTML & Gameplay Engines
   const htmlPath = path.join(__dirname, '../index.html');
   assert('Interactive WebGL prototype exists', fs.existsSync(htmlPath) && fs.statSync(htmlPath).size > 5000);
 
@@ -46,8 +50,10 @@ function runTests() {
   assert('Contains Wearable Art Rig (Wings, Halo, Shield attachments)', htmlContent.includes('buildWearableArtRig') && htmlContent.includes('toggleWearable'));
   assert('Contains Web Audio Synthesizer for tactical MMORPG sound feedback', htmlContent.includes('playSound') && htmlContent.includes('AudioContext'));
   assert('Contains 3D Locomotion Particle Wake Trails', htmlContent.includes('initLocomotionTrail') && htmlContent.includes('recordLocomotionTrail'));
+  assert('Contains In-Situ 3D Voxel Sculptor Studio', htmlContent.includes('voxel-studio-modal') && htmlContent.includes('addSculptVoxel') && htmlContent.includes('mintSculptToShell'));
+  assert('Contains Diplomatic Courier Letter Vault & Inbox', htmlContent.includes('courier-vault-modal') && htmlContent.includes('toggleCourierVault'));
 
-  // 5. Verify Userscript / Bookmarklet Overlay
+  // 6. Verify Userscript / Bookmarklet Overlay
   const userScriptPath = path.join(__dirname, '../spray-rpg-overlay.user.js');
   assert('Userscript additive injection layer exists', fs.existsSync(userScriptPath) && fs.statSync(userScriptPath).size > 500);
 
