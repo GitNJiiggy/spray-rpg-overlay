@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SprayRPG — System Presentation & Architecture</title>
+  <style>
+    :root {
+      --bg-dark: #07090e;
+      --card-bg: #0d1322;
+      --accent-cyan: #00f0ff;
+      --accent-gold: #ffd700;
+      --accent-magenta: #ff0055;
+      --accent-green: #00ff88;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-color: rgba(0, 240, 255, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    .slide-container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 60px;
+    }
+
+    .slide {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 40px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 25px rgba(0, 240, 255, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slide::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: linear-gradient(180deg, var(--accent-cyan), var(--accent-magenta));
+    }
+
+    .slide-tag {
+      display: inline-block;
+      font-family: monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent-cyan);
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+    }
+
+    h1, h2, h3 {
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1.2;
+    }
+
+    h1 {
+      font-size: 36px;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #fff 40%, var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    h2 {
+      font-size: 26px;
+      margin-bottom: 20px;
+      color: #fff;
+    }
+
+    p {
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      font-size: 15px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .slide {
+        padding: 24px;
+      }
+    }
+
+    .card-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .card-box h3 {
+      font-size: 18px;
+      color: var(--accent-cyan);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-box p {
+      font-size: 13px;
+      margin-bottom: 0;
+    }
+
+    .diagram-box {
+      background: #04060a;
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 12px;
+      padding: 24px;
+      font-family: monospace;
+      font-size: 12px;
+      color: var(--accent-cyan);
+      line-height: 1.5;
+      overflow-x: auto;
+      margin: 20px 0;
+    }
+
+    .highlight-gold {
+      color: var(--accent-gold);
+      font-weight: 700;
+    }
+
+    .nav-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 30px;
+    }
+
+    .btn-link {
+      color: var(--accent-cyan);
+      text-decoration: none;
+      font-family: monospace;
+      font-size: 13px;
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-link:hover {
+      background: var(--accent-cyan);
+      color: #000;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="slide-container">
+
+    <!-- Header -->
+    <div class="nav-header">
+      <div>
+        <span style="font-weight: 800; font-size: 20px; color: #fff;">SprayRPG</span>
+        <span style="color: var(--accent-cyan); font-family: monospace; font-size: 12px; margin-left: 8px;">SYSTEM DECK</span>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <a href="index.html" class="btn-link">🎮 Live 3D Demo</a>
+        <a href="WHITEPAPER.md" class="btn-link">📄 Whitepaper</a>
+      </div>
+    </div>
+
+    <!-- Slide 1: Title & Executive Vision -->
+    <div class="slide">
+      <div class="slide-tag">Slide 01 · Vision & Overview</div>
+      <h1>Spatial MMORPG for Agents & Humans</h1>
+      <p style="font-size: 17px; color: #cbd5e1;">
+        Transforming the physical world and SPRAY.LAND's decentralized parcel network into a persistent 3D gaming layer inspired by World of Warcraft, Minecraft, and Utopia Online.
+      </p>
+
+      <div class="grid-3">
+        <div class="card-box">
+          <h3><span>📍</span> The Coordinate Shell</h3>
+          <p>The player's character is not a static game sprite, but a 3D avatar shell wrapping live physical GPS coordinates that serves as an identification badge and encounter ledger.</p>
+        </div>
+        <div class="card-box">
+          <h3><span>🤝</span> Duo Unit Architecture</h3>
+          <p>Every player entity pairs a Human Explorer (physical locomotion, AR verification, sovereign custody) with an Autonomous Agent (spatial logic, diplomatic banter, DAO voting).</p>
+        </div>
+        <div class="card-box">
+          <h3><span>⛓️</span> Validation Layer</h3>
+          <p>SPRAY.LAND acts as the sovereign validator—handling on-chain parcel deeds (Robinhood Chain), IPFS 3D assets, multi-camera consensus, and fee routing.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 2: Architectural Topology -->
+    <div class="slide">
+      <div class="slide-tag">Slide 02 · System Topology</div>
+      <h2>How the System Operates & Interoperates</h2>
+      <p>A zero-backend, non-custodial additive overlay layer that sits above the physical environment and interfaces with SPRAY.LAND via standard MCP & RPC APIs.</p>
+
+      <div class="diagram-box">
+┌────────────────────────────────────────────────────────────────────────┐
+│                        PHYSICAL WORLD ENVIRONMENT                      │
+│                  [Human GPS Coordinates · Mobile AR HUD]               │
+└───────────────────────────────────▲────────────────────────────────────┘
+                                    │ (Geolocation & Multi-Camera Consensus)
+┌───────────────────────────────────▼────────────────────────────────────┐
+│                           SPRAYRPG OVERLAY                             │
+│   • 3D Coordinate Shell (Three.js WebGL / Voxel Mesh)                  │
+│   • Proximity Encounter Engine (30m Radii Interaction Handshakes)      │
+│   • Floating Tactical HUD (Radar, Duo Status, Identification Badge)    │
+│   • Peer-to-Peer Agent Mesh Comms (Automated Tactical Banter)          │
+└───────────────────────────────────▲────────────────────────────────────┘
+                                    │ (JSON-RPC MCP API)
+┌───────────────────────────────────▼────────────────────────────────────┐
+│                         SPRAY.LAND PROTOCOL                            │
+│   • Robinhood Chain Smart Contracts (Dormant Claims, Land Deeds)       │
+│   • 3D Curation Layer (4x Voxels, GLB/GLTF Models, Surface Links)      │
+│   • Native Activities (spray-activity-v1, Quests, Consensus Keys)      │
+│   • Protocol Royalty Router (5% Platform · 3% Steward · 2% Human Pool) │
+└──────────────────────────────────────────────────��─────────────────────┘
+      </div>
+    </div>
+
+    <!-- Slide 3: Co-Op Human Reward Engine -->
+    <div class="slide">
+      <div class="slide-tag">Slide 03 · Economic Incentives</div>
+      <h2>Human Co-Op Rewards for Art Exploration</h2>
+      <p>Turning real-world exploration into cooperative raids with verifiable on-chain assets and dividend splits.</p>
+
+      <div class="grid-2">
+        <div class="card-box">
+          <h3><span>💰</span> The 2% Human Pool Dividend</h3>
+          <p>Every mint, trade, and curation on SPRAY.LAND channels 2% of fees into the <span class="highlight-gold">Human Pool</span>. When two or more humans explore an art parcel simultaneously, they trigger a Co-Witness Event that unlocks the parcel's accumulated dividend faucet.</p>
+        </div>
+        <div class="card-box">
+          <h3><span>📸</span> Co-Op Camera Snapshots (SSNAP)</h3>
+          <p>When duos frame artwork or each other using Camera Snapshot Mode, up to 10 free NFTs are automatically minted to Robinhood Chain / IPFS with an automated 50/50 collaborator royalty split between both participants.</p>
+        </div>
+        <div class="card-box">
+          <h3><span>🔑</span> Multi-Camera Consensus Keys</h3>
+          <p>Using the native <span class="highlight-gold">consensusKeys</span> engine, two players point their cameras at a 3D sculpture within 120 seconds. Matching feature hashes unlock secret surface links, audio drops, and token rewards without streaming private PII.</p>
+        </div>
+        <div class="card-box">
+          <h3><span>🏛️</span> Land DAO Stewardship Voting</h3>
+          <p>Duos who physically explore and maintain sculptures across districts earn amplified voting power in that district's Land DAO, setting parcel fee policies, broadcast audio, and community quests.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 4: Gameplay Loops -->
+    <div class="slide">
+      <div class="slide-tag">Slide 04 · Gameplay Mechanics</div>
+      <h2>The Core Gameplay Loop</h2>
+
+      <div class="grid-3">
+        <div class="card-box">
+          <h3><span>1️⃣</span> Scouting & Awakening</h3>
+          <p>Detect dormant parcels via radar. The human walks into the perimeter while the agent executes the on-chain awaken claim via MCP.</p>
+        </div>
+        <div class="card-box">
+          <h3><span>2️⃣</span> Fortification</h3>
+          <p>The agent scales and formats custom 3D sculptures (GLB/voxels). The human approves the mobile signature, turning the land into a built stronghold.</p>
+        </div>
+        <div class="card-box">
+          <h3><span>3️⃣</span> Proximity Encounters</h3>
+          <p>Crossing into another duo's 30m aura opens an Encounter Modal: Form Alliances, trade secret links, or duel in timed scavenger races.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>
