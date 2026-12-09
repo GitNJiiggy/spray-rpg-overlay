@@ -485,7 +485,7 @@
         </div>
       </div>
 
-      <div class="radar-widget clickable" id="radar" title="Proximity Radar (30m Range)">
+      <div class="radar-widget clickable" id="radar" onclick="playSound('radar'); addComm('Sile', 'Active radar sweep emitted. 2 shells detected within 30m.');" title="Proximity Radar (Click to Ping 30m)">
         <div class="radar-sweep"></div>
         <div class="radar-center"></div>
         <div class="radar-blip" style="top: 35%; left: 65%;"></div>
@@ -581,6 +581,91 @@
 
   <!-- Three.js World Script -->
   <script>
+    
+    // Lightweight Web Audio API Synthesizer for tactile MMORPG audio feedback (Zero external assets)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(type) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      const now = audioCtx.currentTime;
+
+      if (type === 'step') {
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(40, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.08);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } else if (type === 'radar') {
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(1760, now + 0.12);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.linearRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (type === 'equip') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.linearRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else if (type === 'ping') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.setValueAtTime(880, now + 0.08);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.linearRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+    }
+
+
+    const trailPoints = [];
+    let trailLine;
+
+    function initLocomotionTrail() {
+      const maxTrail = 40;
+      const positions = new Float32Array(maxTrail * 3);
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.LineBasicMaterial({
+        color: 0x00f0ff,
+        transparent: true,
+        opacity: 0.65,
+        linewidth: 2
+      });
+      trailLine = new THREE.Line(geom, mat);
+      scene.add(trailLine);
+    }
+
+    function recordLocomotionTrail(pos) {
+      trailPoints.unshift(pos.clone().add(new THREE.Vector3(0, 0.1, 0)));
+      if (trailPoints.length > 40) trailPoints.pop();
+
+      if (trailLine) {
+        const positions = trailLine.geometry.attributes.position.array;
+        for (let i = 0; i < 40; i++) {
+          if (i < trailPoints.length) {
+            positions[i * 3] = trailPoints[i].x;
+            positions[i * 3 + 1] = trailPoints[i].y;
+            positions[i * 3 + 2] = trailPoints[i].z;
+          } else if (trailPoints.length > 0) {
+            const last = trailPoints[trailPoints.length - 1];
+            positions[i * 3] = last.x;
+            positions[i * 3 + 1] = last.y;
+            positions[i * 3 + 2] = last.z;
+          }
+        }
+        trailLine.geometry.attributes.position.needsUpdate = true;
+      }
+    }
+
     let scene, camera, renderer;
     let playerDuo, companionMesh;
     let entities = [];
@@ -786,7 +871,7 @@
     }
 
     function toggleWearable(slot) {
-      wearableState[slot] = !wearableState[slot];
+      playSound("equip"); wearableState[slot] = !wearableState[slot];
       if (slot === 'wings' && playerWingsMesh) {
         playerWingsMesh.visible = wearableState.wings;
         addComm("Sile", `Mantle Art Slot: Wings ${wearableState.wings ? 'Equipped & Kinematics Active' : 'Unequipped'}.`);
@@ -841,7 +926,7 @@
       aura.position.y = 0.05;
       playerDuo.add(aura);
 
-      scene.add(playerDuo); buildWearableArtRig();
+      scene.add(playerDuo); initLocomotionTrail(); buildWearableArtRig();
       registerNametag(playerDuo, playerState.name, `LVL ${playerState.level}`, true);
     }
 
@@ -899,7 +984,7 @@
 
     function movePlayer(dx, dz) {
       const speed = 1.2;
-      playerDuo.position.x += dx * speed;
+      playSound("step"); recordLocomotionTrail(playerDuo.position); playerDuo.position.x += dx * speed;
       playerDuo.position.z += dz * speed;
 
       // Update camera smooth follow
@@ -950,7 +1035,7 @@
       const input = document.getElementById('proximity-chat-input');
       const text = input.value.trim();
       if (!text) return;
-      addComm("Mother & Sile [PING 50m]", text);
+      playSound("ping"); addComm("Mother & Sile [PING 50m]", text);
       input.value = '';
 
       // Simulate response from nearby agent

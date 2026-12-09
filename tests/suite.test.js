@@ -44,6 +44,8 @@ function runTests() {
   assert('Contains Avatar & Shell Customizer drawer', htmlContent.includes('avatar-customizer-modal') && htmlContent.includes('toggleCustomizer'));
   assert('Contains Suggested Archetype Presets (Duck, Cyber, Wizard, Stealth)', htmlContent.includes('AVATAR_PRESETS') && htmlContent.includes('applyAvatarPreset'));
   assert('Contains Wearable Art Rig (Wings, Halo, Shield attachments)', htmlContent.includes('buildWearableArtRig') && htmlContent.includes('toggleWearable'));
+  assert('Contains Web Audio Synthesizer for tactical MMORPG sound feedback', htmlContent.includes('playSound') && htmlContent.includes('AudioContext'));
+  assert('Contains 3D Locomotion Particle Wake Trails', htmlContent.includes('initLocomotionTrail') && htmlContent.includes('recordLocomotionTrail'));
 
   // 5. Verify Userscript / Bookmarklet Overlay
   const userScriptPath = path.join(__dirname, '../spray-rpg-overlay.user.js');
