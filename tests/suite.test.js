@@ -24,7 +24,11 @@ function runTests() {
   const specPath = path.join(__dirname, '../AGENT_EXPLORATION_SPEC.md');
   assert('Agent remote exploration & courier spec exists', fs.existsSync(specPath) && fs.statSync(specPath).size > 500);
 
-  // 3. Verify Prototype HTML
+  // 3. Verify Spec for Wearable Kinematic Shells
+  const wearableSpecPath = path.join(__dirname, '../WEARABLE_SHELL_SPEC.md');
+  assert('Wearable kinematic shell specification exists', fs.existsSync(wearableSpecPath) && fs.statSync(wearableSpecPath).size > 1000);
+
+  // 4. Verify Prototype HTML
   const htmlPath = path.join(__dirname, '../index.html');
   assert('Interactive WebGL prototype exists', fs.existsSync(htmlPath) && fs.statSync(htmlPath).size > 5000);
 
@@ -39,8 +43,9 @@ function runTests() {
   assert('Contains 3D coordinate-projected nametags', htmlContent.includes('badge-3d') && htmlContent.includes('updateNametags'));
   assert('Contains Avatar & Shell Customizer drawer', htmlContent.includes('avatar-customizer-modal') && htmlContent.includes('toggleCustomizer'));
   assert('Contains Suggested Archetype Presets (Duck, Cyber, Wizard, Stealth)', htmlContent.includes('AVATAR_PRESETS') && htmlContent.includes('applyAvatarPreset'));
+  assert('Contains Wearable Art Rig (Wings, Halo, Shield attachments)', htmlContent.includes('buildWearableArtRig') && htmlContent.includes('toggleWearable'));
 
-  // 4. Verify Userscript / Bookmarklet Overlay
+  // 5. Verify Userscript / Bookmarklet Overlay
   const userScriptPath = path.join(__dirname, '../spray-rpg-overlay.user.js');
   assert('Userscript additive injection layer exists', fs.existsSync(userScriptPath) && fs.statSync(userScriptPath).size > 500);
 

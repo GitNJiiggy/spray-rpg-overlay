@@ -735,6 +735,70 @@
       addComm("SYSTEM", `Applied Archetype Preset: ${p.name}`);
     }
 
+    
+    let playerWingsMesh, playerHaloMesh, playerShieldMesh;
+    const wearableState = { wings: false, halo: false, shield: false };
+
+    function buildWearableArtRig() {
+      // 1. Mantle Wings (Kinematic Volumetric Shards)
+      const wingsGroup = new THREE.Group();
+      const wingMat = new THREE.MeshStandardMaterial({
+        color: 0x00f0ff,
+        emissive: 0x0077ff,
+        emissiveIntensity: 0.5,
+        wireframe: true
+      });
+      const leftWing = new THREE.Mesh(new THREE.ConeGeometry(0.8, 2.4, 4), wingMat);
+      leftWing.rotation.z = -Math.PI / 3;
+      leftWing.position.set(-1.4, 2.0, -0.6);
+      const rightWing = new THREE.Mesh(new THREE.ConeGeometry(0.8, 2.4, 4), wingMat);
+      rightWing.rotation.z = Math.PI / 3;
+      rightWing.position.set(1.4, 2.0, -0.6);
+      wingsGroup.add(leftWing);
+      wingsGroup.add(rightWing);
+      wingsGroup.visible = false;
+      playerDuo.add(wingsGroup);
+      playerWingsMesh = wingsGroup;
+
+      // 2. Crown Halo (Floating Torus Projector)
+      const haloGeom = new THREE.TorusGeometry(0.8, 0.08, 8, 24);
+      const haloMat = new THREE.MeshBasicMaterial({ color: 0xffd700, wireframe: true });
+      playerHaloMesh = new THREE.Mesh(haloGeom, haloMat);
+      playerHaloMesh.rotation.x = Math.PI / 2;
+      playerHaloMesh.position.set(0, 3.4, 0);
+      playerHaloMesh.visible = false;
+      playerDuo.add(playerHaloMesh);
+
+      // 3. Kinetic Energy Shield (Orbiting Hexagonal Plate)
+      const shieldGeom = new THREE.CylinderGeometry(0.9, 0.9, 0.1, 6);
+      const shieldMat = new THREE.MeshStandardMaterial({
+        color: 0xff0055,
+        emissive: 0xaa0033,
+        transparent: true,
+        opacity: 0.75,
+        wireframe: true
+      });
+      playerShieldMesh = new THREE.Mesh(shieldGeom, shieldMat);
+      playerShieldMesh.rotation.x = Math.PI / 2;
+      playerShieldMesh.position.set(0, 1.4, 0.9);
+      playerShieldMesh.visible = false;
+      playerDuo.add(playerShieldMesh);
+    }
+
+    function toggleWearable(slot) {
+      wearableState[slot] = !wearableState[slot];
+      if (slot === 'wings' && playerWingsMesh) {
+        playerWingsMesh.visible = wearableState.wings;
+        addComm("Sile", `Mantle Art Slot: Wings ${wearableState.wings ? 'Equipped & Kinematics Active' : 'Unequipped'}.`);
+      } else if (slot === 'halo' && playerHaloMesh) {
+        playerHaloMesh.visible = wearableState.halo;
+        addComm("Sile", `Crown Art Slot: Holographic Halo ${wearableState.halo ? 'Ignited' : 'Dormant'}.`);
+      } else if (slot === 'shield' && playerShieldMesh) {
+        playerShieldMesh.visible = wearableState.shield;
+        addComm("Sile", `Core Art Slot: Kinetic Hex-Shield ${wearableState.shield ? 'Projected' : 'Folded'}.`);
+      }
+    }
+
     function createPlayerAvatar() {
       playerDuo = new THREE.Group();
 
@@ -777,7 +841,7 @@
       aura.position.y = 0.05;
       playerDuo.add(aura);
 
-      scene.add(playerDuo);
+      scene.add(playerDuo); buildWearableArtRig();
       registerNametag(playerDuo, playerState.name, `LVL ${playerState.level}`, true);
     }
 
@@ -962,6 +1026,19 @@
         const time = Date.now() * 0.003;
         companionMesh.position.y = 3.2 + Math.sin(time) * 0.2;
         companionMesh.rotation.y += 0.02;
+      }
+
+      
+      // Animate Wearable Kinematics
+      if (playerHaloMesh && playerHaloMesh.visible) {
+        playerHaloMesh.rotation.z += 0.03;
+      }
+      if (playerWingsMesh && playerWingsMesh.visible) {
+        const wingTime = Date.now() * 0.005;
+        playerWingsMesh.rotation.y = Math.sin(wingTime) * 0.2;
+      }
+      if (playerShieldMesh && playerShieldMesh.visible) {
+        playerShieldMesh.rotation.z += 0.02;
       }
 
       updateNametags();
