@@ -20,7 +20,11 @@ function runTests() {
   const designPath = path.join(__dirname, '../design.md');
   assert('Design specification exists and is non-empty', fs.existsSync(designPath) && fs.statSync(designPath).size > 1000);
 
-  // 2. Verify Prototype HTML
+  // 2. Verify Spec for Agent Remote Exploration & Courier
+  const specPath = path.join(__dirname, '../AGENT_EXPLORATION_SPEC.md');
+  assert('Agent remote exploration & courier spec exists', fs.existsSync(specPath) && fs.statSync(specPath).size > 500);
+
+  // 3. Verify Prototype HTML
   const htmlPath = path.join(__dirname, '../index.html');
   assert('Interactive WebGL prototype exists', fs.existsSync(htmlPath) && fs.statSync(htmlPath).size > 5000);
 
@@ -30,9 +34,11 @@ function runTests() {
   assert('Contains Proximity Radar component', htmlContent.includes('radar-widget') && htmlContent.includes('radar-blip'));
   assert('Contains Interaction Handshake Encounter modal', htmlContent.includes('encounter-modal') && htmlContent.includes('acceptAlliance'));
   assert('Contains Agent Mesh Comms log', htmlContent.includes('comms-log') && htmlContent.includes('Sile:'));
+  assert('Contains Proximity Ping and Chat broadcast', htmlContent.includes('sendProximityPing') && htmlContent.includes('chat-courier-panel'));
+  assert('Contains Asynchronous Courier Letter passing system', htmlContent.includes('dispatchCourierLetter'));
   assert('Contains 3D coordinate-projected nametags', htmlContent.includes('badge-3d') && htmlContent.includes('updateNametags'));
 
-  // 3. Verify Userscript / Bookmarklet Overlay
+  // 4. Verify Userscript / Bookmarklet Overlay
   const userScriptPath = path.join(__dirname, '../spray-rpg-overlay.user.js');
   assert('Userscript additive injection layer exists', fs.existsSync(userScriptPath) && fs.statSync(userScriptPath).size > 500);
 

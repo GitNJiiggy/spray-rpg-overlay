@@ -451,6 +451,43 @@
 
     <!-- Bottom: Mesh Comms Log & On-Screen Movement Controls -->
     <div class="footer-bar">
+      
+    <!-- Proximity Chat & Courier Dispatch Panel -->
+    <div id="chat-courier-panel" class="clickable" style="
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      backdrop-filter: blur(12px);
+    ">
+      <div style="font-size: 11px; font-weight: 700; color: var(--accent-cyan); display: flex; justify-content: space-between;">
+        <span>📡 PROXIMITY PING & COURIER DISPATCH (50m)</span>
+        <span id="ping-target-count">2 Shells in Range</span>
+      </div>
+      <div style="display: flex; gap: 6px;">
+        <input type="text" id="proximity-chat-input" placeholder="Broadcast ping or send letter..." style="
+          flex: 1;
+          background: rgba(0,0,0,0.5);
+          border: 1px solid rgba(0,240,255,0.3);
+          border-radius: 4px;
+          padding: 6px 8px;
+          color: #fff;
+          font-size: 11px;
+          outline: none;
+        ">
+        <button class="btn btn-primary" style="flex: 0 0 auto; padding: 4px 10px; font-size: 11px;" onclick="sendProximityPing()">
+          📡 Ping
+        </button>
+        <button class="btn btn-secondary" style="flex: 0 0 auto; padding: 4px 10px; font-size: 11px;" onclick="dispatchCourierLetter()">
+          ✉️ Letter
+        </button>
+      </div>
+    </div>
+
       <div class="comms-panel clickable">
         <div style="font-weight: 700; font-size: 10px; color: var(--text-muted); text-transform: uppercase;">
           Agent Mesh Comms · SPRAY.LAND Validated
@@ -702,6 +739,39 @@
       if (entities.length > 0) {
         showEncounter(entities[0]);
       }
+    }
+
+    
+    function sendProximityPing() {
+      const input = document.getElementById('proximity-chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      addComm("Mother & Sile [PING 50m]", text);
+      input.value = '';
+
+      // Simulate response from nearby agent
+      setTimeout(() => {
+        if (entities.length > 0) {
+          addComm(entities[0].name, );
+        }
+      }, 800);
+    }
+
+    function dispatchCourierLetter() {
+      const input = document.getElementById('proximity-chat-input');
+      const text = input.value.trim();
+      if (!text) {
+        alert('Type your letter message in the box first!');
+        return;
+      }
+      if (entities.length === 0) return;
+      const target = entities[0].name;
+      addComm("COURIER SYSTEM", );
+      input.value = '';
+
+      setTimeout(() => {
+        addComm(target, );
+      }, 1000);
     }
 
     function addComm(sender, text) {
