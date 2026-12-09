@@ -32,28 +32,36 @@ function runTests() {
   const ciPath = path.join(__dirname, '../.github/workflows/ci.yml');
   assert('Automated GitHub Actions CI pipeline exists', fs.existsSync(ciPath) && fs.statSync(ciPath).size > 100);
 
-  // 5. Verify Prototype HTML & Gameplay Engines
-  const htmlPath = path.join(__dirname, '../index.html');
-  assert('Interactive WebGL prototype exists', fs.existsSync(htmlPath) && fs.statSync(htmlPath).size > 5000);
+  // 5. Verify Landing Page (index.html) with 1-Click Integration Links
+  const landingPath = path.join(__dirname, '../index.html');
+  assert('Landing page exists at index.html', fs.existsSync(landingPath) && fs.statSync(landingPath).size > 2000);
 
-  const htmlContent = fs.readFileSync(htmlPath, 'utf8');
-  assert('Contains Three.js WebGL rendering engine', htmlContent.includes('three.min.js') && htmlContent.includes('THREE.Scene'));
-  assert('Contains 3D Avatar and companion logic', htmlContent.includes('createPlayerAvatar') && htmlContent.includes('companionMesh'));
-  assert('Contains Proximity Radar component', htmlContent.includes('radar-widget') && htmlContent.includes('radar-blip'));
-  assert('Contains Interaction Handshake Encounter modal', htmlContent.includes('encounter-modal') && htmlContent.includes('acceptAlliance'));
-  assert('Contains Agent Mesh Comms log', htmlContent.includes('comms-log') && htmlContent.includes('Sile:'));
-  assert('Contains Proximity Ping and Chat broadcast', htmlContent.includes('sendProximityPing') && htmlContent.includes('chat-courier-panel'));
-  assert('Contains Asynchronous Courier Letter passing system', htmlContent.includes('dispatchCourierLetter'));
-  assert('Contains 3D coordinate-projected nametags', htmlContent.includes('badge-3d') && htmlContent.includes('updateNametags'));
-  assert('Contains Avatar & Shell Customizer drawer', htmlContent.includes('avatar-customizer-modal') && htmlContent.includes('toggleCustomizer'));
-  assert('Contains Suggested Archetype Presets (Duck, Cyber, Wizard, Stealth)', htmlContent.includes('AVATAR_PRESETS') && htmlContent.includes('applyAvatarPreset'));
-  assert('Contains Wearable Art Rig (Wings, Halo, Shield attachments)', htmlContent.includes('buildWearableArtRig') && htmlContent.includes('toggleWearable'));
-  assert('Contains Web Audio Synthesizer for tactical MMORPG sound feedback', htmlContent.includes('playSound') && htmlContent.includes('AudioContext'));
-  assert('Contains 3D Locomotion Particle Wake Trails', htmlContent.includes('initLocomotionTrail') && htmlContent.includes('recordLocomotionTrail'));
-  assert('Contains In-Situ 3D Voxel Sculptor Studio', htmlContent.includes('voxel-studio-modal') && htmlContent.includes('addSculptVoxel') && htmlContent.includes('mintSculptToShell'));
-  assert('Contains Diplomatic Courier Letter Vault & Inbox', htmlContent.includes('courier-vault-modal') && htmlContent.includes('toggleCourierVault'));
+  const landingContent = fs.readFileSync(landingPath, 'utf8');
+  assert('Landing page contains 1-click userscript/bookmarklet install links', landingContent.includes('spray-rpg-overlay.user.js') && landingContent.includes('Drag Me: [ ⚔️ SprayRPG Overlay ]'));
+  assert('Landing page contains Agent MCP integration instructions', landingContent.includes('Option 2: MCP / Autonomous Agent Bridge') && landingContent.includes('tab-agent'));
 
-  // 6. Verify Userscript / Bookmarklet Overlay
+  // 6. Verify Playable 3D WebGL World (demo.html)
+  const demoPath = path.join(__dirname, '../demo.html');
+  assert('Interactive WebGL demo exists at demo.html', fs.existsSync(demoPath) && fs.statSync(demoPath).size > 5000);
+
+  const demoContent = fs.readFileSync(demoPath, 'utf8');
+  assert('Demo contains Three.js WebGL rendering engine', demoContent.includes('three.min.js') && demoContent.includes('THREE.Scene'));
+  assert('Demo contains 3D Avatar and companion logic', demoContent.includes('createPlayerAvatar') && demoContent.includes('companionMesh'));
+  assert('Demo contains Proximity Radar component', demoContent.includes('radar-widget') && demoContent.includes('radar-blip'));
+  assert('Demo contains Interaction Handshake Encounter modal', demoContent.includes('encounter-modal') && demoContent.includes('acceptAlliance'));
+  assert('Demo contains Agent Mesh Comms log', demoContent.includes('comms-log') && demoContent.includes('Sile:'));
+  assert('Demo contains Proximity Ping and Chat broadcast', demoContent.includes('sendProximityPing') && demoContent.includes('chat-courier-panel'));
+  assert('Demo contains Asynchronous Courier Letter passing system', demoContent.includes('dispatchCourierLetter'));
+  assert('Demo contains 3D coordinate-projected nametags', demoContent.includes('badge-3d') && demoContent.includes('updateNametags'));
+  assert('Demo contains Avatar & Shell Customizer drawer', demoContent.includes('avatar-customizer-modal') && demoContent.includes('toggleCustomizer'));
+  assert('Demo contains Suggested Archetype Presets (Duck, Cyber, Wizard, Stealth)', demoContent.includes('AVATAR_PRESETS') && demoContent.includes('applyAvatarPreset'));
+  assert('Demo contains Wearable Art Rig (Wings, Halo, Shield attachments)', demoContent.includes('buildWearableArtRig') && demoContent.includes('toggleWearable'));
+  assert('Demo contains Web Audio Synthesizer for tactical MMORPG sound feedback', demoContent.includes('playSound') && demoContent.includes('AudioContext'));
+  assert('Demo contains 3D Locomotion Particle Wake Trails', demoContent.includes('initLocomotionTrail') && demoContent.includes('recordLocomotionTrail'));
+  assert('Demo contains In-Situ 3D Voxel Sculptor Studio', demoContent.includes('voxel-studio-modal') && demoContent.includes('addSculptVoxel') && demoContent.includes('mintSculptToShell'));
+  assert('Demo contains Diplomatic Courier Letter Vault & Inbox', demoContent.includes('courier-vault-modal') && demoContent.includes('toggleCourierVault'));
+
+  // 7. Verify Userscript / Bookmarklet Overlay
   const userScriptPath = path.join(__dirname, '../spray-rpg-overlay.user.js');
   assert('Userscript additive injection layer exists', fs.existsSync(userScriptPath) && fs.statSync(userScriptPath).size > 500);
 

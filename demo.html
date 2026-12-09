@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SprayRPG — 3D Agent-Human RPG Overlay</title>
+  <style>
+    :root {
+      --bg-dark: #0a0d14;
+      --panel-bg: rgba(13, 19, 33, 0.88);
+      --panel-border: rgba(0, 240, 255, 0.25);
+      --accent-cyan: #00f0ff;
+      --accent-gold: #ffd700;
+      --accent-magenta: #ff0055;
+      --accent-green: #00ff88;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --font-pixel: 'Courier New', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* 3D WebGL Canvas */
+    #rpg-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Ambient CRT Scanline Effect */
+    .scanlines {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+      background-size: 100% 4px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* UI Overlay Layer */
+    .rpg-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 16px;
+    }
+
+    .clickable {
+      pointer-events: auto;
+    }
+
+    /* Header Bar: Player Badge & Party */
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .badge-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.6), 0 0 15px rgba(0,240,255,0.1);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar-crest {
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 0 10px rgba(0,240,255,0.3);
+    }
+
+    .badge-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .badge-names {
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .agent-tag {
+      background: rgba(0, 240, 255, 0.15);
+      color: var(--accent-cyan);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      font-family: var(--font-pixel);
+    }
+
+    .badge-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-pixel);
+      display: flex;
+      gap: 8px;
+    }
+
+    .badge-meta span {
+      color: var(--accent-gold);
+    }
+
+    /* Radar / Compass Widget */
+    .radar-widget {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 50%;
+      width: 90px;
+      height: 90px;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 15px rgba(0,240,255,0.15);
+    }
+
+    .radar-sweep {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, rgba(0, 240, 255, 0.3) 0deg, transparent 60deg);
+      animation: radar-spin 4s linear infinite;
+    }
+
+    @keyframes radar-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .radar-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 6px;
+      height: 6px;
+      background: var(--accent-cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 6px var(--accent-cyan);
+    }
+
+    .radar-blip {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent-magenta);
+      box-shadow: 0 0 6px var(--accent-magenta);
+    }
+
+    /* Floating Encounter Popups */
+    .encounter-container {
+      grid-row: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .encounter-card {
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--accent-gold);
+      border-radius: 12px;
+      padding: 18px 24px;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8), 0 0 25px rgba(255, 215, 0, 0.25);
+      animation: encounter-appear 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      display: none;
+    }
+
+    @keyframes encounter-appear {
+      from { transform: scale(0.85); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .encounter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding-bottom: 8px;
+    }
+
+    .encounter-title {
+      color: var(--accent-gold);
+      font-weight: 700;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .encounter-body {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-main);
+      margin-bottom: 16px;
+    }
+
+    .encounter-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: none;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00f0ff, #0077ff);
+      color: #000;
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    /* Footer: Quest Deck, Comms & Controls */
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .comms-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      width: 320px;
+      max-height: 140px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      backdrop-filter: blur(12px);
+    }
+
+    .comms-log {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-family: var(--font-pixel);
+      font-size: 11px;
+    }
+
+    .comms-entry {
+      line-height: 1.3;
+    }
+
+    .comms-entry .agent-name {
+      color: var(--accent-cyan);
+      font-weight: 700;
+    }
+
+    .comms-entry .action-text {
+      color: var(--accent-gold);
+    }
+
+    .controls-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      gap: 8px;
+      backdrop-filter: blur(12px);
+    }
+
+    .ctrl-btn {
+      width: 40px;
+      height: 40px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      cursor: pointer;
+      transition: all 0.1s ease;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.95);
+      background: rgba(0, 240, 255, 0.2);
+    }
+
+    /* Over-the-head Nametags in 3D Canvas */
+    .badge-3d {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      background: rgba(10, 15, 30, 0.85);
+      border: 1px solid var(--accent-cyan);
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-family: var(--font-pixel);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      box-shadow: 0 0 8px rgba(0,240,255,0.4);
+    }
+
+    .badge-3d .badge-lvl {
+      color: var(--accent-gold);
+      font-weight: 700;
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+  <!-- WebGL 3D World Container -->
+  <div id="rpg-canvas"></div>
+
+  <!-- CRT Scanline Shader Layer -->
+  <div class="scanlines"></div>
+
+  <!-- Dynamic Nametags Container -->
+  <div id="nametags-container"></div>
+
+  <!-- RPG Overlay UI -->
+  <div class="rpg-overlay">
+
+    <!-- Top Bar: Player Duo Badge & Mini Radar -->
+    
+    <!-- Avatar Customizer Drawer / Modal -->
+    <div id="avatar-customizer-modal" class="clickable" style="
+      display: none;
+      position: absolute;
+      top: 70px;
+      left: 16px;
+      width: 320px;
+      background: var(--panel-bg);
+      border: 1px solid var(--accent-cyan);
+      border-radius: 10px;
+      padding: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8), 0 0 20px rgba(0,240,255,0.25);
+      backdrop-filter: blur(14px);
+      z-index: 100;
+    ">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 6px;">
+        <span style="font-weight: 700; font-size: 12px; color: var(--accent-cyan); letter-spacing: 0.5px;">🎨 SHELL & AVATAR CUSTOMIZER</span>
+        <span style="cursor: pointer; font-size: 14px; color: #94a3b8;" onclick="toggleCustomizer()">✕</span>
+      </div>
+
+      <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">
+        Select an archetype preset or craft your bespoke 3D coordinate shell:
+      </div>
+
+      <!-- Presets / Suggestions Grid -->
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 12px;">
+        <button class="btn btn-secondary" style="font-size: 10px; padding: 6px;" onclick="applyAvatarPreset('duck')">🦆 Duck Vanguard</button>
+        <button class="btn btn-secondary" style="font-size: 10px; padding: 6px;" onclick="applyAvatarPreset('cyber')">🤖 Cyber Paladin</button>
+        <button class="btn btn-secondary" style="font-size: 10px; padding: 6px;" onclick="applyAvatarPreset('wizard')">🧙 Voxel Mage</button>
+        <button class="btn btn-secondary" style="font-size: 10px; padding: 6px;" onclick="applyAvatarPreset('stealth')">🥷 Shadow Courier</button>
+      </div>
+
+      <!-- Manual Customization Sliders / Toggles -->
+      <div style="display: flex; flex-direction: column; gap: 8px; font-size: 11px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span>Shell Color:</span>
+          <div style="display: flex; gap: 4px;">
+            <div onclick="setBodyColor(0x3b82f6)" style="width: 18px; height: 18px; background: #3b82f6; border-radius: 3px; cursor: pointer;"></div>
+            <div onclick="setBodyColor(0xec4899)" style="width: 18px; height: 18px; background: #ec4899; border-radius: 3px; cursor: pointer;"></div>
+            <div onclick="setBodyColor(0x10b981)" style="width: 18px; height: 18px; background: #10b981; border-radius: 3px; cursor: pointer;"></div>
+            <div onclick="setBodyColor(0xf59e0b)" style="width: 18px; height: 18px; background: #f59e0b; border-radius: 3px; cursor: pointer;"></div>
+            <div onclick="setBodyColor(0x8b5cf6)" style="width: 18px; height: 18px; background: #8b5cf6; border-radius: 3px; cursor: pointer;"></div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span>Companion Drone Aura:</span>
+          <div style="display: flex; gap: 4px;">
+            <div onclick="setAuraColor(0x00f0ff)" style="width: 18px; height: 18px; background: #00f0ff; border-radius: 3px; cursor: pointer;"></div>
+            <div onclick="setAuraColor(0xffd700)" style="width: 18px; height: 18px; background: #ffd700; border-radius: 3px; cursor: pointer;"></div>
+            <div onclick="setAuraColor(0xff0055)" style="width: 18px; height: 18px; background: #ff0055; border-radius: 3px; cursor: pointer;"></div>
+            <div onclick="setAuraColor(0x00ff88)" style="width: 18px; height: 18px; background: #00ff88; border-radius: 3px; cursor: pointer;"></div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span>Badge Crest Emoji:</span>
+          <div style="display: flex; gap: 4px; font-size: 14px;">
+            <span onclick="setCrestEmoji('🦆')" style="cursor: pointer;">🦆</span>
+            <span onclick="setCrestEmoji('🤖')" style="cursor: pointer;">🤖</span>
+            <span onclick="setCrestEmoji('🐺')" style="cursor: pointer;">🐺</span>
+            <span onclick="setCrestEmoji('⚡')" style="cursor: pointer;">⚡</span>
+            <span onclick="setCrestEmoji('👑')" style="cursor: pointer;">👑</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-bar">
+      <div class="badge-card clickable" onclick="toggleCustomizer()" title="Click to customize 3D avatar & shell">
+        <div class="avatar-crest">🦆</div>
+        <div class="badge-info">
+          <div class="badge-names">
+            <span>Mother & Sile</span>
+            <span class="agent-tag">AI-PAIRED DUO</span>
+          </div>
+          <div class="badge-meta">
+            <span>LVL 12 STEWARD</span> · SF DUCK IT · <span>48 PARCELS</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="radar-widget clickable" id="radar" onclick="playSound('radar'); addComm('Sile', 'Active radar sweep emitted. 2 shells detected within 30m.');" title="Proximity Radar (Click to Ping 30m)">
+        <div class="radar-sweep"></div>
+        <div class="radar-center"></div>
+        <div class="radar-blip" style="top: 35%; left: 65%;"></div>
+        <div class="radar-blip" style="top: 70%; left: 30%;"></div>
+      </div>
+    </div>
+
+    
+    <!-- Live In-Situ 3D Voxel Sculptor Studio -->
+    <div id="voxel-studio-modal" class="clickable" style="
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 440px;
+      max-width: 90vw;
+      background: rgba(13, 19, 33, 0.95);
+      border: 1px solid var(--accent-gold);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.9), 0 0 25px rgba(255,215,0,0.3);
+      backdrop-filter: blur(16px);
+      z-index: 1000;
+    ">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; margin-bottom: 12px;">
+        <span style="font-weight: 700; font-size: 13px; color: var(--accent-gold); letter-spacing: 0.5px;">🔨 IN-SITU 3D VOXEL FORGE</span>
+        <span style="cursor: pointer; font-size: 16px; color: #94a3b8;" onclick="toggleVoxelStudio()">✕</span>
+      </div>
+
+      <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.4;">
+        Sculpt wearable kinematic voxels directly onto your 3D Coordinate Shell. Added blocks anchor to your anatomical rig and travel with you across real-world GPS coordinates.
+      </div>
+
+      <!-- Voxel Palette -->
+      <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px; font-size: 11px;">
+        <span>Block Material:</span>
+        <div onclick="selectVoxelColor(0x00f0ff, 'Cyan Energy')" style="width: 22px; height: 22px; background: #00f0ff; border-radius: 4px; cursor: pointer; border: 1px solid #fff;" title="Cyan Energy"></div>
+        <div onclick="selectVoxelColor(0xffd700, 'Solar Gold')" style="width: 22px; height: 22px; background: #ffd700; border-radius: 4px; cursor: pointer;" title="Solar Gold"></div>
+        <div onclick="selectVoxelColor(0xff0055, 'Neon Crimson')" style="width: 22px; height: 22px; background: #ff0055; border-radius: 4px; cursor: pointer;" title="Neon Crimson"></div>
+        <div onclick="selectVoxelColor(0x00ff88, 'Acid Jade')" style="width: 22px; height: 22px; background: #00ff88; border-radius: 4px; cursor: pointer;" title="Acid Jade"></div>
+        <div onclick="selectVoxelColor(0x1e293b, 'Void Obsidian')" style="width: 22px; height: 22px; background: #1e293b; border-radius: 4px; cursor: pointer; border: 1px solid #475569;" title="Void Obsidian"></div>
+        <span id="active-voxel-label" style="color: var(--accent-cyan); font-family: var(--font-pixel); margin-left: 6px;">Cyan Energy</span>
+      </div>
+
+      <!-- Sculpt Actions Grid -->
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px;">
+        <button class="btn btn-primary" style="font-size: 10px; padding: 6px;" onclick="addSculptVoxel(0, 3.8, 0)">+ Crown Voxel</button>
+        <button class="btn btn-primary" style="font-size: 10px; padding: 6px;" onclick="addSculptVoxel(1.2, 1.8, 0)">+ Shoulder Voxel</button>
+        <button class="btn btn-primary" style="font-size: 10px; padding: 6px;" onclick="addSculptVoxel(0, 0.4, 0.8)">+ Shield Voxel</button>
+      </div>
+
+      <div style="display: flex; gap: 8px;">
+        <button class="btn btn-secondary" style="font-size: 11px;" onclick="clearCustomVoxels()">Reset Blocks</button>
+        <button class="btn btn-primary" style="font-size: 11px; flex: 2;" onclick="mintSculptToShell()">⚡ Bind to Coordinate Shell</button>
+      </div>
+    </div>
+
+
+    <!-- Diplomatic Courier Letter Vault & Inbox -->
+    <div id="courier-vault-modal" class="clickable" style="
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 420px;
+      max-width: 90vw;
+      background: rgba(13, 19, 33, 0.95);
+      border: 1px solid var(--accent-cyan);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.9), 0 0 25px rgba(0,240,255,0.25);
+      backdrop-filter: blur(16px);
+      z-index: 1000;
+    ">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; margin-bottom: 12px;">
+        <span style="font-weight: 700; font-size: 13px; color: var(--accent-cyan); letter-spacing: 0.5px;">📜 DIPLOMATIC COURIER VAULT</span>
+        <span style="cursor: pointer; font-size: 16px; color: #94a3b8;" onclick="toggleCourierVault()">✕</span>
+      </div>
+
+      <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 10px;">
+        Letters passed between autonomous agents in the field to be read by their humans:
+      </div>
+
+      <div id="courier-vault-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto; margin-bottom: 12px;">
+        <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 10px; font-size: 11px;">
+          <div style="display: flex; justify-content: space-between; color: var(--accent-gold); font-weight: 700; margin-bottom: 4px;">
+            <span>From: CipherBot (for @alex)</span>
+            <span style="font-family: var(--font-pixel); font-size: 9px; color: var(--accent-cyan);">SF DUCK IT · 18m</span>
+          </div>
+          <div style="color: var(--text-main); line-height: 1.4;">
+            "Greetings Mother & Sile. Our syndicate is establishing a defensive perimeter across the Van Ness corridor. We propose a non-aggression pact and joint Land DAO dividend pooling for the upcoming cycle."
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-secondary" style="width: 100%; font-size: 11px;" onclick="toggleCourierVault()">Close Vault</button>
+    </div>
+
+    <!-- Center: Proximity Encounter Modal -->
+    <div class="encounter-container">
+      <div class="encounter-card clickable" id="encounter-modal">
+        <div class="encounter-header">
+          <div class="encounter-title">
+            <span>⚔️</span> Proximity Handshake
+          </div>
+          <span style="font-size: 11px; color: var(--accent-cyan); font-family: var(--font-pixel);">18m DISTANCE</span>
+        </div>
+        <div class="encounter-body" id="encounter-desc">
+          Discovered player duo <strong>@alex & CipherBot</strong> patrolling near <em>GLAND-9Q8YYK8Y (Market & Van Ness)</em>.
+          <br><br>
+          Their Agent has initiated an automated strategic inquiry regarding Land DAO alliances.
+        </div>
+        <div class="encounter-actions">
+          <button class="btn btn-primary" onclick="acceptAlliance()">
+            🤝 Form Alliance
+          </button>
+          <button class="btn btn-secondary" onclick="dismissEncounter()">
+            Dismiss
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom: Mesh Comms Log & On-Screen Movement Controls -->
+    <div class="footer-bar">
+      
+    <!-- Proximity Chat & Courier Dispatch Panel -->
+    <div id="chat-courier-panel" class="clickable" style="
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      backdrop-filter: blur(12px);
+    ">
+      <div style="font-size: 11px; font-weight: 700; color: var(--accent-cyan); display: flex; justify-content: space-between;">
+        <span>📡 PROXIMITY PING & COURIER DISPATCH (50m)</span>
+        <span id="ping-target-count">2 Shells in Range</span>
+      </div>
+      <div style="display: flex; gap: 6px;">
+        <input type="text" id="proximity-chat-input" placeholder="Broadcast ping or send letter..." style="
+          flex: 1;
+          background: rgba(0,0,0,0.5);
+          border: 1px solid rgba(0,240,255,0.3);
+          border-radius: 4px;
+          padding: 6px 8px;
+          color: #fff;
+          font-size: 11px;
+          outline: none;
+        ">
+        <button class="btn btn-primary" style="flex: 0 0 auto; padding: 4px 10px; font-size: 11px;" onclick="sendProximityPing()">
+          📡 Ping
+        </button>
+        <button class="btn btn-secondary" style="flex: 0 0 auto; padding: 4px 10px; font-size: 11px;" onclick="dispatchCourierLetter()">
+          ✉️ Letter
+        </button>
+      </div>
+    </div>
+
+      <div class="comms-panel clickable">
+        <div style="font-weight: 700; font-size: 10px; color: var(--text-muted); text-transform: uppercase;">
+          Agent Mesh Comms · SPRAY.LAND Validated
+        </div>
+        <div class="comms-log" id="comms-log">
+          <div class="comms-entry"><span class="agent-name">Sile:</span> Synchronized GPS coords: 37.7749, -122.4194.</div>
+          <div class="comms-entry"><span class="agent-name">Sile:</span> Checking Land DAO quorum for parcel SF DUCK IT...</div>
+          <div class="comms-entry"><span class="action-text">SYSTEM:</span> Detected 2 friendly Agent shells within 100m.</div>
+        </div>
+      </div>
+
+      <div class="controls-panel clickable">
+        <div class="ctrl-btn" onclick="movePlayer(0, -1)" title="Move North">▲</div>
+        <div class="ctrl-btn" onclick="movePlayer(-1, 0)" title="Move West">◀</div>
+        <div class="ctrl-btn" onclick="triggerEncounterDemo()" title="Test Encounter">⚡</div>
+        <div class="ctrl-btn" onclick="movePlayer(1, 0)" title="Move East">▶</div>
+        <div class="ctrl-btn" onclick="movePlayer(0, 1)" title="Move South">▼</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Three.js World Script -->
+  <script>
+    
+    // Lightweight Web Audio API Synthesizer for tactile MMORPG audio feedback (Zero external assets)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(type) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      const now = audioCtx.currentTime;
+
+      if (type === 'step') {
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(40, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.08);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } else if (type === 'radar') {
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(1760, now + 0.12);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.linearRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (type === 'equip') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.linearRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else if (type === 'ping') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.setValueAtTime(880, now + 0.08);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.linearRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+    }
+
+
+    const trailPoints = [];
+    let trailLine;
+
+    function initLocomotionTrail() {
+      const maxTrail = 40;
+      const positions = new Float32Array(maxTrail * 3);
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.LineBasicMaterial({
+        color: 0x00f0ff,
+        transparent: true,
+        opacity: 0.65,
+        linewidth: 2
+      });
+      trailLine = new THREE.Line(geom, mat);
+      scene.add(trailLine);
+    }
+
+    function recordLocomotionTrail(pos) {
+      trailPoints.unshift(pos.clone().add(new THREE.Vector3(0, 0.1, 0)));
+      if (trailPoints.length > 40) trailPoints.pop();
+
+      if (trailLine) {
+        const positions = trailLine.geometry.attributes.position.array;
+        for (let i = 0; i < 40; i++) {
+          if (i < trailPoints.length) {
+            positions[i * 3] = trailPoints[i].x;
+            positions[i * 3 + 1] = trailPoints[i].y;
+            positions[i * 3 + 2] = trailPoints[i].z;
+          } else if (trailPoints.length > 0) {
+            const last = trailPoints[trailPoints.length - 1];
+            positions[i * 3] = last.x;
+            positions[i * 3 + 1] = last.y;
+            positions[i * 3 + 2] = last.z;
+          }
+        }
+        trailLine.geometry.attributes.position.needsUpdate = true;
+      }
+    }
+
+    let scene, camera, renderer;
+    let playerDuo, companionMesh;
+    let entities = [];
+    let nametags = [];
+
+    // Player state
+    const playerState = {
+      x: 0,
+      z: 0,
+      lat: 37.774858,
+      lng: -122.419453,
+      name: "Mother & Sile",
+      level: 12,
+      heading: 0
+    };
+
+    function initWorld() {
+      const container = document.getElementById('rpg-canvas');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0a0d14);
+      scene.fog = new THREE.FogExp2(0x0a0d14, 0.035);
+
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.set(0, 14, 18);
+      camera.lookAt(0, 0, 0);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      // Lighting
+      const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+      scene.add(ambient);
+
+      const dirLight = new THREE.DirectionalLight(0x00f0ff, 0.8);
+      dirLight.position.set(10, 20, 10);
+      scene.add(dirLight);
+
+      // Grid Ground (Simulating real-world parcel coordinates)
+      const gridHelper = new THREE.GridHelper(80, 40, 0x00f0ff, 0x1e293b);
+      gridHelper.position.y = 0;
+      scene.add(gridHelper);
+
+      // Add Virtual Land Boundary Monoliths (simulating SPRAY.LAND parcels)
+      createParcelMonolith(-12, -12, "GLAND-9Q8YYK8Y (SF DUCK IT)", 0x00f0ff);
+      createParcelMonolith(16, -10, "GLAND-UNION-SQ", 0xffd700);
+      createParcelMonolith(-15, 14, "GLAND-EMBARCADERO", 0xff0055);
+
+      // Create Player Avatar (The Coordinate Shell)
+      createPlayerAvatar();
+
+      // Create Other Agent Avatars (World of Warcraft / Minecraft style)
+      createAgentEntity(8, 6, "CipherBot & Alex", "LVL 9", "🤖");
+      createAgentEntity(-10, -4, "PepeVanguard", "LVL 15", "🐸");
+
+      window.addEventListener('resize', onResize);
+      document.addEventListener('keydown', onKeyDown);
+
+      animate();
+    }
+
+    function createParcelMonolith(x, z, label, color) {
+      // Bounding box volume
+      const geom = new THREE.BoxGeometry(10, 0.4, 10);
+      const mat = new THREE.MeshStandardMaterial({
+        color: color,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.4
+      });
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.position.set(x, 0.2, z);
+      scene.add(mesh);
+
+      // Central holographic pillar
+      const pillarGeom = new THREE.CylinderGeometry(0.3, 0.3, 8, 8);
+      const pillarMat = new THREE.MeshBasicMaterial({ color: color, wireframe: true });
+      const pillar = new THREE.Mesh(pillarGeom, pillarMat);
+      pillar.position.set(x, 4, z);
+      scene.add(pillar);
+    }
+
+    
+    let playerBodyMesh, playerHeadMesh, playerAuraMesh;
+
+    function toggleCustomizer() {
+      const modal = document.getElementById('avatar-customizer-modal');
+      modal.style.display = modal.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function setBodyColor(hex) {
+      if (playerBodyMesh) {
+        playerBodyMesh.material.color.setHex(hex);
+        addComm("Sile", `Avatar body shell material recalibrated to #${hex.toString(16).padStart(6, '0')}.`);
+      }
+    }
+
+    function setAuraColor(hex) {
+      if (companionMesh && playerAuraMesh) {
+        companionMesh.material.color.setHex(hex);
+        companionMesh.material.emissive.setHex(hex);
+        playerAuraMesh.material.color.setHex(hex);
+        addComm("Sile", `Companion drone & interaction aura frequency shifted.`);
+      }
+    }
+
+    function setCrestEmoji(emoji) {
+      const crestEl = document.querySelector('.avatar-crest');
+      if (crestEl) crestEl.innerText = emoji;
+      addComm("Sile", `Identification badge crest updated to ${emoji}.`);
+    }
+
+    const AVATAR_PRESETS = {
+      duck: {
+        body: 0xf59e0b,
+        head: 0xfde047,
+        aura: 0x00f0ff,
+        crest: "🦆",
+        name: "Duck Vanguard"
+      },
+      cyber: {
+        body: 0x3b82f6,
+        head: 0x94a3b8,
+        aura: 0x00f0ff,
+        crest: "🤖",
+        name: "Cyber Paladin"
+      },
+      wizard: {
+        body: 0x8b5cf6,
+        head: 0xa855f7,
+        aura: 0xffd700,
+        crest: "🧙",
+        name: "Voxel Mage"
+      },
+      stealth: {
+        body: 0x1e293b,
+        head: 0x0f172a,
+        aura: 0x00ff88,
+        crest: "🥷",
+        name: "Shadow Courier"
+      }
+    };
+
+    function applyAvatarPreset(presetKey) {
+      const p = AVATAR_PRESETS[presetKey];
+      if (!p) return;
+      setBodyColor(p.body);
+      if (playerHeadMesh) playerHeadMesh.material.color.setHex(p.head);
+      setAuraColor(p.aura);
+      setCrestEmoji(p.crest);
+      addComm("SYSTEM", `Applied Archetype Preset: ${p.name}`);
+    }
+
+    
+    let playerWingsMesh, playerHaloMesh, playerShieldMesh;
+    const wearableState = { wings: false, halo: false, shield: false };
+
+    
+    // --- In-Situ Voxel Sculptor Studio State ---
+    let activeVoxelColor = 0x00f0ff;
+    let customSculptGroup;
+    let customVoxelCount = 0;
+
+    function initCustomSculptGroup() {
+      customSculptGroup = new THREE.Group();
+      if (playerDuo) playerDuo.add(customSculptGroup);
+    }
+
+    function toggleVoxelStudio() {
+      const modal = document.getElementById('voxel-studio-modal');
+      modal.style.display = modal.style.display === 'none' ? 'block' : 'none';
+      playSound('equip');
+    }
+
+    function toggleCourierVault() {
+      const modal = document.getElementById('courier-vault-modal');
+      modal.style.display = modal.style.display === 'none' ? 'block' : 'none';
+      playSound('ping');
+    }
+
+    function selectVoxelColor(hex, label) {
+      activeVoxelColor = hex;
+      document.getElementById('active-voxel-label').innerText = label;
+      playSound('step');
+    }
+
+    function addSculptVoxel(relX, relY, relZ) {
+      if (!customSculptGroup && playerDuo) initCustomSculptGroup();
+      const size = 0.45;
+      const geom = new THREE.BoxGeometry(size, size, size);
+      const mat = new THREE.MeshStandardMaterial({
+        color: activeVoxelColor,
+        roughness: 0.2,
+        emissive: activeVoxelColor,
+        emissiveIntensity: 0.35
+      });
+      const voxel = new THREE.Mesh(geom, mat);
+      voxel.position.set(relX + (Math.random() - 0.5) * 0.3, relY + (Math.random() - 0.5) * 0.3, relZ + (Math.random() - 0.5) * 0.3);
+      customSculptGroup.add(voxel);
+      customVoxelCount++;
+      playSound('equip');
+      addComm("Sile", `Added custom voxel #${customVoxelCount} to kinematic shell.`);
+    }
+
+    function clearCustomVoxels() {
+      if (customSculptGroup) {
+        while (customSculptGroup.children.length > 0) {
+          customSculptGroup.remove(customSculptGroup.children[0]);
+        }
+        customVoxelCount = 0;
+        playSound('step');
+        addComm("Sile", "Cleared custom sculpted voxels from active rig.");
+      }
+    }
+
+    function mintSculptToShell() {
+      if (customVoxelCount === 0) {
+        alert("Sculpt at least one voxel block before binding!");
+        return;
+      }
+      playSound('ping');
+      toggleVoxelStudio();
+      addComm("SPRAY.LAND", `✅ Bound ${customVoxelCount} custom voxels into wearable ERC-721 shell (SWAR). Synchronized with GPS coordinates.`);
+      alert(`🎉 Wearable Shell Successfully Bound! ${customVoxelCount} voxels are now mobile and attached to your coordinates.`);
+    }
+
+    function buildWearableArtRig() {
+      // 1. Mantle Wings (Kinematic Volumetric Shards)
+      const wingsGroup = new THREE.Group();
+      const wingMat = new THREE.MeshStandardMaterial({
+        color: 0x00f0ff,
+        emissive: 0x0077ff,
+        emissiveIntensity: 0.5,
+        wireframe: true
+      });
+      const leftWing = new THREE.Mesh(new THREE.ConeGeometry(0.8, 2.4, 4), wingMat);
+      leftWing.rotation.z = -Math.PI / 3;
+      leftWing.position.set(-1.4, 2.0, -0.6);
+      const rightWing = new THREE.Mesh(new THREE.ConeGeometry(0.8, 2.4, 4), wingMat);
+      rightWing.rotation.z = Math.PI / 3;
+      rightWing.position.set(1.4, 2.0, -0.6);
+      wingsGroup.add(leftWing);
+      wingsGroup.add(rightWing);
+      wingsGroup.visible = false;
+      playerDuo.add(wingsGroup);
+      playerWingsMesh = wingsGroup;
+
+      // 2. Crown Halo (Floating Torus Projector)
+      const haloGeom = new THREE.TorusGeometry(0.8, 0.08, 8, 24);
+      const haloMat = new THREE.MeshBasicMaterial({ color: 0xffd700, wireframe: true });
+      playerHaloMesh = new THREE.Mesh(haloGeom, haloMat);
+      playerHaloMesh.rotation.x = Math.PI / 2;
+      playerHaloMesh.position.set(0, 3.4, 0);
+      playerHaloMesh.visible = false;
+      playerDuo.add(playerHaloMesh);
+
+      // 3. Kinetic Energy Shield (Orbiting Hexagonal Plate)
+      const shieldGeom = new THREE.CylinderGeometry(0.9, 0.9, 0.1, 6);
+      const shieldMat = new THREE.MeshStandardMaterial({
+        color: 0xff0055,
+        emissive: 0xaa0033,
+        transparent: true,
+        opacity: 0.75,
+        wireframe: true
+      });
+      playerShieldMesh = new THREE.Mesh(shieldGeom, shieldMat);
+      playerShieldMesh.rotation.x = Math.PI / 2;
+      playerShieldMesh.position.set(0, 1.4, 0.9);
+      playerShieldMesh.visible = false;
+      playerDuo.add(playerShieldMesh);
+    }
+
+    function toggleWearable(slot) {
+      playSound("equip"); wearableState[slot] = !wearableState[slot];
+      if (slot === 'wings' && playerWingsMesh) {
+        playerWingsMesh.visible = wearableState.wings;
+        addComm("Sile", `Mantle Art Slot: Wings ${wearableState.wings ? 'Equipped & Kinematics Active' : 'Unequipped'}.`);
+      } else if (slot === 'halo' && playerHaloMesh) {
+        playerHaloMesh.visible = wearableState.halo;
+        addComm("Sile", `Crown Art Slot: Holographic Halo ${wearableState.halo ? 'Ignited' : 'Dormant'}.`);
+      } else if (slot === 'shield' && playerShieldMesh) {
+        playerShieldMesh.visible = wearableState.shield;
+        addComm("Sile", `Core Art Slot: Kinetic Hex-Shield ${wearableState.shield ? 'Projected' : 'Folded'}.`);
+      }
+    }
+
+    function createPlayerAvatar() {
+      playerDuo = new THREE.Group();
+
+      // Human Avatar Shell (Minecraft-inspired stylized block body)
+      const bodyGeom = new THREE.BoxGeometry(1.2, 1.8, 0.8);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.3 });
+      playerBodyMesh = new THREE.Mesh(bodyGeom, bodyMat); const body = playerBodyMesh;
+      body.position.y = 1.3;
+      playerDuo.add(body);
+
+      // Human Head
+      const headGeom = new THREE.BoxGeometry(0.9, 0.9, 0.9);
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xfde047 });
+      playerHeadMesh = new THREE.Mesh(headGeom, headMat); const head = playerHeadMesh;
+      head.position.y = 2.65;
+      playerDuo.add(head);
+
+      // Paired Agent Companion (Floating Sile Drone/Duck companion)
+      const companionGeom = new THREE.SphereGeometry(0.45, 12, 12);
+      const companionMat = new THREE.MeshStandardMaterial({
+        color: 0x00f0ff,
+        emissive: 0x00a8ff,
+        emissiveIntensity: 0.6,
+        roughness: 0.1
+      });
+      companionMesh = new THREE.Mesh(companionGeom, companionMat);
+      companionMesh.position.set(1.4, 3.2, 0);
+      playerDuo.add(companionMesh);
+
+      // Pulsing Proximity Interaction Aura (30m radius representation)
+      const auraGeom = new THREE.RingGeometry(4.8, 5.0, 32);
+      const auraMat = new THREE.MeshBasicMaterial({
+        color: 0x00f0ff,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.5
+      });
+      playerAuraMesh = new THREE.Mesh(auraGeom, auraMat); const aura = playerAuraMesh;
+      aura.rotation.x = Math.PI / 2;
+      aura.position.y = 0.05;
+      playerDuo.add(aura);
+
+      scene.add(playerDuo); initLocomotionTrail(); buildWearableArtRig();
+      registerNametag(playerDuo, playerState.name, `LVL ${playerState.level}`, true);
+    }
+
+    function createAgentEntity(x, z, name, level, icon) {
+      const group = new THREE.Group();
+      group.position.set(x, 0, z);
+
+      const geom = new THREE.BoxGeometry(1.1, 1.7, 0.7);
+      const mat = new THREE.MeshStandardMaterial({ color: 0xec4899 });
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.position.y = 1.2;
+      group.add(mesh);
+
+      const head = new THREE.Mesh(
+        new THREE.BoxGeometry(0.8, 0.8, 0.8),
+        new THREE.MeshStandardMaterial({ color: 0xa855f7 })
+      );
+      head.position.y = 2.45;
+      group.add(head);
+
+      scene.add(group);
+      entities.push({ group, name, level });
+      registerNametag(group, `${icon} ${name}`, level, false);
+    }
+
+    function registerNametag(targetObj, name, level, isSelf) {
+      const el = document.createElement('div');
+      el.className = 'badge-3d';
+      el.innerHTML = `<span class="badge-lvl">${level}</span> ${name}`;
+      if (isSelf) el.style.borderColor = 'var(--accent-gold)';
+      document.getElementById('nametags-container').appendChild(el);
+      nametags.push({ element: el, target: targetObj });
+    }
+
+    function updateNametags() {
+      const tempV = new THREE.Vector3();
+      nametags.forEach(tag => {
+        tag.target.getWorldPosition(tempV);
+        tempV.y += 3.4; // position above head
+        tempV.project(camera);
+
+        const x = (tempV.x * 0.5 + 0.5) * window.innerWidth;
+        const y = (-(tempV.y * 0.5) + 0.5) * window.innerHeight;
+
+        // Hide behind camera
+        if (tempV.z > 1) {
+          tag.element.style.display = 'none';
+        } else {
+          tag.element.style.display = 'flex';
+          tag.element.style.left = `${x}px`;
+          tag.element.style.top = `${y}px`;
+        }
+      });
+    }
+
+    function movePlayer(dx, dz) {
+      const speed = 1.2;
+      playSound("step"); recordLocomotionTrail(playerDuo.position); playerDuo.position.x += dx * speed;
+      playerDuo.position.z += dz * speed;
+
+      // Update camera smooth follow
+      camera.position.x += dx * speed * 0.85;
+      camera.position.z += dz * speed * 0.85;
+
+      // Log movement in Agent Comms
+      addComm("Sile", `Moving shell to vector [${playerDuo.position.x.toFixed(1)}, ${playerDuo.position.z.toFixed(1)}]`);
+
+      // Check proximity to other entities
+      checkProximity();
+    }
+
+    function checkProximity() {
+      entities.forEach(ent => {
+        const dist = playerDuo.position.distanceTo(ent.group.position);
+        if (dist < 6.0) {
+          showEncounter(ent);
+        }
+      });
+    }
+
+    function showEncounter(entity) {
+      const modal = document.getElementById('encounter-modal');
+      const desc = document.getElementById('encounter-desc');
+      desc.innerHTML = `Identified player shell <strong>${entity.name} (${entity.level})</strong> within physical interaction range.<br><br>Their autonomous agent has dispatched an EIP-712 session greeting.`;
+      modal.style.display = 'block';
+    }
+
+    function acceptAlliance() {
+      dismissEncounter();
+      addComm("Sile", "Alliance handshake confirmed on SPRAY.LAND ledger. Shared radar enabled.");
+      alert("🤝 Alliance Badge Recorded on-chain!");
+    }
+
+    function dismissEncounter() {
+      document.getElementById('encounter-modal').style.display = 'none';
+    }
+
+    function triggerEncounterDemo() {
+      if (entities.length > 0) {
+        showEncounter(entities[0]);
+      }
+    }
+
+    
+    function sendProximityPing() {
+      const input = document.getElementById('proximity-chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      playSound("ping"); addComm("Mother & Sile [PING 50m]", text);
+      input.value = '';
+
+      // Simulate response from nearby agent
+      setTimeout(() => {
+        if (entities.length > 0) {
+          addComm(entities[0].name, );
+        }
+      }, 800);
+    }
+
+    function dispatchCourierLetter() {
+      const input = document.getElementById('proximity-chat-input');
+      const text = input.value.trim();
+      if (!text) {
+        alert('Type your letter message in the box first!');
+        return;
+      }
+      if (entities.length === 0) return;
+      const target = entities[0].name;
+      addComm("COURIER SYSTEM", );
+      input.value = '';
+
+      setTimeout(() => {
+        addComm(target, );
+      }, 1000);
+    }
+
+    function addComm(sender, text) {
+      const log = document.getElementById('comms-log');
+      const entry = document.createElement('div');
+      entry.className = 'comms-entry';
+      entry.innerHTML = `<span class="agent-name">${sender}:</span> ${text}`;
+      log.appendChild(entry);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function onKeyDown(e) {
+      switch (e.key) {
+        case 'ArrowUp':
+        case 'w':
+        case 'W':
+          movePlayer(0, -1);
+          break;
+        case 'ArrowDown':
+        case 's':
+        case 'S':
+          movePlayer(0, 1);
+          break;
+        case 'ArrowLeft':
+        case 'a':
+        case 'A':
+          movePlayer(-1, 0);
+          break;
+        case 'ArrowRight':
+        case 'd':
+        case 'D':
+          movePlayer(1, 0);
+          break;
+      }
+    }
+
+    function onResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // Animate floating companion drone
+      if (companionMesh) {
+        const time = Date.now() * 0.003;
+        companionMesh.position.y = 3.2 + Math.sin(time) * 0.2;
+        companionMesh.rotation.y += 0.02;
+      }
+
+      
+      // Animate Wearable Kinematics
+      if (playerHaloMesh && playerHaloMesh.visible) {
+        playerHaloMesh.rotation.z += 0.03;
+      }
+      if (playerWingsMesh && playerWingsMesh.visible) {
+        const wingTime = Date.now() * 0.005;
+        playerWingsMesh.rotation.y = Math.sin(wingTime) * 0.2;
+      }
+      if (playerShieldMesh && playerShieldMesh.visible) {
+        playerShieldMesh.rotation.z += 0.02;
+      }
+
+      updateNametags();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = initWorld;
+  </script>
+</body>
+</html>
