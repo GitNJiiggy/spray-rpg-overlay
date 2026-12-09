@@ -402,8 +402,77 @@
   <div class="rpg-overlay">
 
     <!-- Top Bar: Player Duo Badge & Mini Radar -->
+    
+    <!-- Avatar Customizer Drawer / Modal -->
+    <div id="avatar-customizer-modal" class="clickable" style="
+      display: none;
+      position: absolute;
+      top: 70px;
+      left: 16px;
+      width: 320px;
+      background: var(--panel-bg);
+      border: 1px solid var(--accent-cyan);
+      border-radius: 10px;
+      padding: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8), 0 0 20px rgba(0,240,255,0.25);
+      backdrop-filter: blur(14px);
+      z-index: 100;
+    ">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 6px;">
+        <span style="font-weight: 700; font-size: 12px; color: var(--accent-cyan); letter-spacing: 0.5px;">🎨 SHELL & AVATAR CUSTOMIZER</span>
+        <span style="cursor: pointer; font-size: 14px; color: #94a3b8;" onclick="toggleCustomizer()">✕</span>
+      </div>
+
+      <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">
+        Select an archetype preset or craft your bespoke 3D coordinate shell:
+      </div>
+
+      <!-- Presets / Suggestions Grid -->
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 12px;">
+        <button class="btn btn-secondary" style="font-size: 10px; padding: 6px;" onclick="applyAvatarPreset('duck')">🦆 Duck Vanguard</button>
+        <button class="btn btn-secondary" style="font-size: 10px; padding: 6px;" onclick="applyAvatarPreset('cyber')">🤖 Cyber Paladin</button>
+        <button class="btn btn-secondary" style="font-size: 10px; padding: 6px;" onclick="applyAvatarPreset('wizard')">🧙 Voxel Mage</button>
+        <button class="btn btn-secondary" style="font-size: 10px; padding: 6px;" onclick="applyAvatarPreset('stealth')">🥷 Shadow Courier</button>
+      </div>
+
+      <!-- Manual Customization Sliders / Toggles -->
+      <div style="display: flex; flex-direction: column; gap: 8px; font-size: 11px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span>Shell Color:</span>
+          <div style="display: flex; gap: 4px;">
+            <div onclick="setBodyColor(0x3b82f6)" style="width: 18px; height: 18px; background: #3b82f6; border-radius: 3px; cursor: pointer;"></div>
+            <div onclick="setBodyColor(0xec4899)" style="width: 18px; height: 18px; background: #ec4899; border-radius: 3px; cursor: pointer;"></div>
+            <div onclick="setBodyColor(0x10b981)" style="width: 18px; height: 18px; background: #10b981; border-radius: 3px; cursor: pointer;"></div>
+            <div onclick="setBodyColor(0xf59e0b)" style="width: 18px; height: 18px; background: #f59e0b; border-radius: 3px; cursor: pointer;"></div>
+            <div onclick="setBodyColor(0x8b5cf6)" style="width: 18px; height: 18px; background: #8b5cf6; border-radius: 3px; cursor: pointer;"></div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span>Companion Drone Aura:</span>
+          <div style="display: flex; gap: 4px;">
+            <div onclick="setAuraColor(0x00f0ff)" style="width: 18px; height: 18px; background: #00f0ff; border-radius: 3px; cursor: pointer;"></div>
+            <div onclick="setAuraColor(0xffd700)" style="width: 18px; height: 18px; background: #ffd700; border-radius: 3px; cursor: pointer;"></div>
+            <div onclick="setAuraColor(0xff0055)" style="width: 18px; height: 18px; background: #ff0055; border-radius: 3px; cursor: pointer;"></div>
+            <div onclick="setAuraColor(0x00ff88)" style="width: 18px; height: 18px; background: #00ff88; border-radius: 3px; cursor: pointer;"></div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span>Badge Crest Emoji:</span>
+          <div style="display: flex; gap: 4px; font-size: 14px;">
+            <span onclick="setCrestEmoji('🦆')" style="cursor: pointer;">🦆</span>
+            <span onclick="setCrestEmoji('🤖')" style="cursor: pointer;">🤖</span>
+            <span onclick="setCrestEmoji('🐺')" style="cursor: pointer;">🐺</span>
+            <span onclick="setCrestEmoji('⚡')" style="cursor: pointer;">⚡</span>
+            <span onclick="setCrestEmoji('👑')" style="cursor: pointer;">👑</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="header-bar">
-      <div class="badge-card clickable">
+      <div class="badge-card clickable" onclick="toggleCustomizer()" title="Click to customize 3D avatar & shell">
         <div class="avatar-crest">🦆</div>
         <div class="badge-info">
           <div class="badge-names">
@@ -595,20 +664,91 @@
       scene.add(pillar);
     }
 
+    
+    let playerBodyMesh, playerHeadMesh, playerAuraMesh;
+
+    function toggleCustomizer() {
+      const modal = document.getElementById('avatar-customizer-modal');
+      modal.style.display = modal.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function setBodyColor(hex) {
+      if (playerBodyMesh) {
+        playerBodyMesh.material.color.setHex(hex);
+        addComm("Sile", `Avatar body shell material recalibrated to #${hex.toString(16).padStart(6, '0')}.`);
+      }
+    }
+
+    function setAuraColor(hex) {
+      if (companionMesh && playerAuraMesh) {
+        companionMesh.material.color.setHex(hex);
+        companionMesh.material.emissive.setHex(hex);
+        playerAuraMesh.material.color.setHex(hex);
+        addComm("Sile", `Companion drone & interaction aura frequency shifted.`);
+      }
+    }
+
+    function setCrestEmoji(emoji) {
+      const crestEl = document.querySelector('.avatar-crest');
+      if (crestEl) crestEl.innerText = emoji;
+      addComm("Sile", `Identification badge crest updated to ${emoji}.`);
+    }
+
+    const AVATAR_PRESETS = {
+      duck: {
+        body: 0xf59e0b,
+        head: 0xfde047,
+        aura: 0x00f0ff,
+        crest: "🦆",
+        name: "Duck Vanguard"
+      },
+      cyber: {
+        body: 0x3b82f6,
+        head: 0x94a3b8,
+        aura: 0x00f0ff,
+        crest: "🤖",
+        name: "Cyber Paladin"
+      },
+      wizard: {
+        body: 0x8b5cf6,
+        head: 0xa855f7,
+        aura: 0xffd700,
+        crest: "🧙",
+        name: "Voxel Mage"
+      },
+      stealth: {
+        body: 0x1e293b,
+        head: 0x0f172a,
+        aura: 0x00ff88,
+        crest: "🥷",
+        name: "Shadow Courier"
+      }
+    };
+
+    function applyAvatarPreset(presetKey) {
+      const p = AVATAR_PRESETS[presetKey];
+      if (!p) return;
+      setBodyColor(p.body);
+      if (playerHeadMesh) playerHeadMesh.material.color.setHex(p.head);
+      setAuraColor(p.aura);
+      setCrestEmoji(p.crest);
+      addComm("SYSTEM", `Applied Archetype Preset: ${p.name}`);
+    }
+
     function createPlayerAvatar() {
       playerDuo = new THREE.Group();
 
       // Human Avatar Shell (Minecraft-inspired stylized block body)
       const bodyGeom = new THREE.BoxGeometry(1.2, 1.8, 0.8);
       const bodyMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.3 });
-      const body = new THREE.Mesh(bodyGeom, bodyMat);
+      playerBodyMesh = new THREE.Mesh(bodyGeom, bodyMat); const body = playerBodyMesh;
       body.position.y = 1.3;
       playerDuo.add(body);
 
       // Human Head
       const headGeom = new THREE.BoxGeometry(0.9, 0.9, 0.9);
       const headMat = new THREE.MeshStandardMaterial({ color: 0xfde047 });
-      const head = new THREE.Mesh(headGeom, headMat);
+      playerHeadMesh = new THREE.Mesh(headGeom, headMat); const head = playerHeadMesh;
       head.position.y = 2.65;
       playerDuo.add(head);
 
@@ -632,7 +772,7 @@
         transparent: true,
         opacity: 0.5
       });
-      const aura = new THREE.Mesh(auraGeom, auraMat);
+      playerAuraMesh = new THREE.Mesh(auraGeom, auraMat); const aura = playerAuraMesh;
       aura.rotation.x = Math.PI / 2;
       aura.position.y = 0.05;
       playerDuo.add(aura);

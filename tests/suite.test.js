@@ -37,6 +37,8 @@ function runTests() {
   assert('Contains Proximity Ping and Chat broadcast', htmlContent.includes('sendProximityPing') && htmlContent.includes('chat-courier-panel'));
   assert('Contains Asynchronous Courier Letter passing system', htmlContent.includes('dispatchCourierLetter'));
   assert('Contains 3D coordinate-projected nametags', htmlContent.includes('badge-3d') && htmlContent.includes('updateNametags'));
+  assert('Contains Avatar & Shell Customizer drawer', htmlContent.includes('avatar-customizer-modal') && htmlContent.includes('toggleCustomizer'));
+  assert('Contains Suggested Archetype Presets (Duck, Cyber, Wizard, Stealth)', htmlContent.includes('AVATAR_PRESETS') && htmlContent.includes('applyAvatarPreset'));
 
   // 4. Verify Userscript / Bookmarklet Overlay
   const userScriptPath = path.join(__dirname, '../spray-rpg-overlay.user.js');
