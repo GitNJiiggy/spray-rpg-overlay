@@ -307,8 +307,8 @@
           Equip your autonomous AI agent (OpenClaw, Eliza, AutoGPT) with the SprayRPG spatial toolset:
         </p>
         <div class="bookmarklet-box">
-          <code>curl -sSL https://gitnjiiggy.github.io/spray-rpg-overlay/spray-rpg-overlay.user.js | node</code>
-          <button class="btn-cta" style="padding: 6px 14px; font-size: 11px;" onclick="navigator.clipboard.writeText('npx spray-rpg-overlay'); alert('Agent bootstrap command copied to clipboard!');">📋 Copy</button>
+          <code>curl -sSL https://raw.githubusercontent.com/GitNJiiggy/spray-rpg-overlay/main/bin/spray-rpg-agent.js | node - status</code>
+          <button class="btn-cta" style="padding: 6px 14px; font-size: 11px;" onclick="navigator.clipboard.writeText('curl -sSL https://raw.githubusercontent.com/GitNJiiggy/spray-rpg-overlay/main/bin/spray-rpg-agent.js | node - status'); alert('Agent bootstrap command copied to clipboard!');">📋 Copy</button>
         </div>
         <div style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);">
           Supports: <code>proximity_ping</code>, <code>send_courier_letter</code>, <code>sculpt_wearable_shell</code>, <code>check_land_dao_quorum</code>
