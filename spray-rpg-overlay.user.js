@@ -175,6 +175,7 @@
       </div>
       <button class="srpg-btn srpg-panel interactive" onclick="window.__srpg_toggleVoxelForge()">🔨 Sculpt</button>
       <button class="srpg-btn srpg-panel interactive" onclick="window.__srpg_toggleCourierVault()">📜 Letters <span id="srpg-letter-count" style="background:#ff0055; color:#fff; border-radius:10px; padding:1px 5px; font-size:9px;">1</span></button>
+      <button class="srpg-btn srpg-panel interactive" id="srpg-drone-btn" onclick="window.__srpg_toggleDrone()">🎵 Drone: OFF</button>
     </div>
 
     <!-- Top Right: Radar Widget -->
@@ -279,6 +280,52 @@
     const modal = document.getElementById('srpg-vault-modal');
     modal.style.display = modal.style.display === 'none' || !modal.style.display ? 'block' : 'none';
     playSound('ping');
+  };
+
+  let srpgDroneOsc1 = null, srpgDroneOsc2 = null, srpgDroneGain = null, srpgDroneActive = false;
+  window.__srpg_toggleDrone = function() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const btn = document.getElementById('srpg-drone-btn');
+      if (!srpgDroneActive) {
+        srpgDroneOsc1 = audioCtx.createOscillator();
+        srpgDroneOsc2 = audioCtx.createOscillator();
+        srpgDroneGain = audioCtx.createGain();
+
+        srpgDroneOsc1.type = 'sawtooth';
+        srpgDroneOsc1.frequency.setValueAtTime(55, audioCtx.currentTime);
+        srpgDroneOsc2.type = 'sine';
+        srpgDroneOsc2.frequency.setValueAtTime(110.5, audioCtx.currentTime);
+
+        srpgDroneGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        srpgDroneGain.gain.exponentialRampToValueAtTime(0.03, audioCtx.currentTime + 2.0);
+
+        srpgDroneOsc1.connect(srpgDroneGain);
+        srpgDroneOsc2.connect(srpgDroneGain);
+        srpgDroneGain.connect(audioCtx.destination);
+
+        srpgDroneOsc1.start();
+        srpgDroneOsc2.start();
+        srpgDroneActive = true;
+        if (btn) btn.innerText = '🎵 Drone: ON';
+        addComm("SYSTEM", "Spatial atmospheric sub-drone online.");
+      } else {
+        if (srpgDroneGain) {
+          srpgDroneGain.gain.setValueAtTime(srpgDroneGain.gain.value, audioCtx.currentTime);
+          srpgDroneGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.0);
+          setTimeout(() => {
+            if (srpgDroneOsc1) { srpgDroneOsc1.stop(); srpgDroneOsc1.disconnect(); }
+            if (srpgDroneOsc2) { srpgDroneOsc2.stop(); srpgDroneOsc2.disconnect(); }
+          }, 1100);
+        }
+        srpgDroneActive = false;
+        if (btn) btn.innerText = '🎵 Drone: OFF';
+        addComm("SYSTEM", "Spatial atmospheric drone silenced.");
+      }
+    } catch (e) {
+      console.warn('[SprayRPG] Drone audio error:', e);
+    }
   };
 
   window.__srpg_toggleWearable = function(slot) {

@@ -497,6 +497,7 @@
         <button class="btn btn-secondary clickable" style="padding: 8px 12px; font-size: 11px; border: 1px solid var(--accent-gold);" onclick="toggleVoxelStudio()">🔨 Voxel Forge</button>
         <button class="btn btn-secondary clickable" style="padding: 8px 12px; font-size: 11px; border: 1px solid var(--accent-cyan);" onclick="toggleCourierVault()">📜 Vault</button>
         <button class="btn btn-secondary clickable" style="padding: 8px 12px; font-size: 11px; border: 1px solid var(--accent-green);" onclick="toggleWearablesMenu()">🛡️ Wearables</button>
+        <button class="btn btn-secondary clickable" id="btn-soundscape" style="padding: 8px 12px; font-size: 11px; border: 1px solid var(--accent-magenta);" onclick="toggleSpatialAudioDrone()">🎵 Drone: OFF</button>
       </div>
     </div>
 
@@ -684,6 +685,51 @@
     
     // Lightweight Web Audio API Synthesizer for tactile MMORPG audio feedback (Zero external assets)
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let ambientDroneOsc1 = null;
+    let ambientDroneOsc2 = null;
+    let ambientDroneGain = null;
+    let isDroneActive = false;
+
+    function toggleSpatialAudioDrone() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const btn = document.getElementById('btn-soundscape');
+      if (!isDroneActive) {
+        // Start atmospheric harmonic cyberpunk drone (55Hz / 110Hz sub-bass with soft filter)
+        ambientDroneOsc1 = audioCtx.createOscillator();
+        ambientDroneOsc2 = audioCtx.createOscillator();
+        ambientDroneGain = audioCtx.createGain();
+
+        ambientDroneOsc1.type = 'sawtooth';
+        ambientDroneOsc1.frequency.setValueAtTime(55, audioCtx.currentTime); // A1 note
+        ambientDroneOsc2.type = 'sine';
+        ambientDroneOsc2.frequency.setValueAtTime(110.5, audioCtx.currentTime); // Detuned octave
+
+        ambientDroneGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        ambientDroneGain.gain.exponentialRampToValueAtTime(0.035, audioCtx.currentTime + 2.5);
+
+        ambientDroneOsc1.connect(ambientDroneGain);
+        ambientDroneOsc2.connect(ambientDroneGain);
+        ambientDroneGain.connect(audioCtx.destination);
+
+        ambientDroneOsc1.start();
+        ambientDroneOsc2.start();
+        isDroneActive = true;
+        if (btn) btn.innerText = '🎵 Drone: ON';
+        addComm("SYSTEM", "Spatial atmospheric audio synthesizer ignited (zero external bandwidth).");
+      } else {
+        if (ambientDroneGain) {
+          ambientDroneGain.gain.setValueAtTime(ambientDroneGain.gain.value, audioCtx.currentTime);
+          ambientDroneGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.2);
+          setTimeout(() => {
+            if (ambientDroneOsc1) { ambientDroneOsc1.stop(); ambientDroneOsc1.disconnect(); }
+            if (ambientDroneOsc2) { ambientDroneOsc2.stop(); ambientDroneOsc2.disconnect(); }
+          }, 1300);
+        }
+        isDroneActive = false;
+        if (btn) btn.innerText = '🎵 Drone: OFF';
+        addComm("SYSTEM", "Spatial atmospheric audio drone silenced.");
+      }
+    }
     function playSound(type) {
       if (audioCtx.state === 'suspended') audioCtx.resume();
       const osc = audioCtx.createOscillator();

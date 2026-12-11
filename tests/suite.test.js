@@ -46,6 +46,7 @@ function runTests() {
   assert('Userscript has in-situ 3D wearable forge modal', userScriptContent.includes('srpg-sculpt-modal') && userScriptContent.includes('__srpg_toggleWearable'));
   assert('Userscript has diplomatic courier vault', userScriptContent.includes('srpg-vault-modal') && userScriptContent.includes('__srpg_toggleCourierVault'));
   assert('Userscript has synthesized audio cues', userScriptContent.includes('playSound') && userScriptContent.includes('AudioContext'));
+  assert('Userscript has zero-asset spatial drone synthesis', userScriptContent.includes('__srpg_toggleDrone'));
 
   // 4. Verify Landing Page (index.html) and 3D Demo (demo.html)
   const landingPath = path.join(__dirname, '../index.html');
@@ -54,6 +55,8 @@ function runTests() {
 
   const demoPath = path.join(__dirname, '../demo.html');
   assert('3D WebGL demo exists at demo.html', fs.existsSync(demoPath) && fs.statSync(demoPath).size > 5000);
+  const demoContent = fs.readFileSync(demoPath, 'utf8');
+  assert('3D WebGL demo has spatial drone synthesis and soundscape', demoContent.includes('toggleSpatialAudioDrone'));
 
   console.log(`\n🏁 Test Results: ${passed}/${total} passed (${((passed/total)*100).toFixed(0)}%).`);
   if (passed !== total) {
