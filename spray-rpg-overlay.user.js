@@ -177,6 +177,7 @@
       <button class="srpg-btn srpg-panel interactive" onclick="window.__srpg_toggleCourierVault()">📜 Letters <span id="srpg-letter-count" style="background:#ff0055; color:#fff; border-radius:10px; padding:1px 5px; font-size:9px;">1</span></button>
       <button class="srpg-btn srpg-panel interactive" id="srpg-drone-btn" onclick="window.__srpg_toggleDrone()">🎵 Drone: OFF</button>
       <button class="srpg-btn srpg-panel interactive" id="srpg-cam-btn" onclick="window.__srpg_cycleCameraPerspective()">🎥 Cam: ISO</button>
+      <button class="srpg-btn srpg-panel interactive" id="srpg-weather-btn" onclick="window.__srpg_cycleWeatherParticleAtmosphere()">🌫️ Fog: ON</button>
     </div>
 
     <!-- Top Right: Radar Widget -->
@@ -338,6 +339,15 @@
     if (btn) btn.innerText = "🎥 Cam: " + mode;
     playSound("equip");
     addComm("SYSTEM", "Tactical viewport set to [" + mode + "] projection.");
+  };
+
+  let srpgAtmosphereActive = true;
+  window.__srpg_cycleWeatherParticleAtmosphere = function() {
+    srpgAtmosphereActive = !srpgAtmosphereActive;
+    const btn = document.getElementById("srpg-weather-btn");
+    if (btn) btn.innerText = srpgAtmosphereActive ? "🌫️ Fog: ON" : "🌫️ Fog: OFF";
+    playSound("radar");
+    addComm("SYSTEM", `Atmospheric parcel micro-climate simulation ${srpgAtmosphereActive ? 'engaged' : 'cleared'}.`);
   };
 
   window.__srpg_toggleWearable = function(slot) {

@@ -49,6 +49,7 @@ function runTests() {
   assert('Userscript has synthesized audio cues', userScriptContent.includes('playSound') && userScriptContent.includes('AudioContext'));
   assert('Userscript has zero-asset spatial drone synthesis', userScriptContent.includes('__srpg_toggleDrone'));
   assert('Userscript has tactical camera perspective cycle controls', userScriptContent.includes('__srpg_cycleCameraPerspective'));
+  assert('Userscript has atmospheric micro-climate controls', userScriptContent.includes('__srpg_cycleWeatherParticleAtmosphere'));
 
   // 4. Verify Landing Page (index.html) and 3D Demo (demo.html)
   const landingPath = path.join(__dirname, '../index.html');
@@ -60,6 +61,7 @@ function runTests() {
   const demoContent = fs.readFileSync(demoPath, 'utf8');
   assert('3D WebGL demo has spatial drone synthesis and soundscape', demoContent.includes('toggleSpatialAudioDrone'));
   assert('3D WebGL demo has multi-perspective tactical camera engine', demoContent.includes('cycleCameraView') && demoContent.includes('CAMERA_OFFSETS'));
+  assert('3D WebGL demo has real-time atmospheric micro-weather simulation', demoContent.includes('initAtmosphericParticles') && demoContent.includes('weatherParticles'));
 
   console.log(`\n🏁 Test Results: ${passed}/${total} passed (${((passed/total)*100).toFixed(0)}%).`);
   if (passed !== total) {

@@ -879,6 +879,9 @@
       createParcelMonolith(16, -10, "GLAND-UNION-SQ", 0xffd700);
       createParcelMonolith(-15, 14, "GLAND-EMBARCADERO", 0xff0055);
 
+      // Initialize Ambient SF Micro-Weather & Kinetic Particle Field
+      initAtmosphericParticles();
+
       // Create Player Avatar (The Coordinate Shell)
       createPlayerAvatar();
 
@@ -911,6 +914,28 @@
       const pillar = new THREE.Mesh(pillarGeom, pillarMat);
       pillar.position.set(x, 4, z);
       scene.add(pillar);
+    }
+
+    let weatherParticles;
+    const WEATHER_PARTICLE_COUNT = 150;
+    function initAtmosphericParticles() {
+      const pGeom = new THREE.BufferGeometry();
+      const pCoords = new Float32Array(WEATHER_PARTICLE_COUNT * 3);
+      for (let i = 0; i < WEATHER_PARTICLE_COUNT; i++) {
+        pCoords[i * 3] = (Math.random() - 0.5) * 60;
+        pCoords[i * 3 + 1] = Math.random() * 14;
+        pCoords[i * 3 + 2] = (Math.random() - 0.5) * 60;
+      }
+      pGeom.setAttribute('position', new THREE.BufferAttribute(pCoords, 3));
+      const pMat = new THREE.PointsMaterial({
+        color: 0x00f0ff,
+        size: 0.22,
+        transparent: true,
+        opacity: 0.45,
+        blending: THREE.AdditiveBlending
+      });
+      weatherParticles = new THREE.Points(pGeom, pMat);
+      scene.add(weatherParticles);
     }
 
     
@@ -1369,6 +1394,18 @@
       }
       if (playerShieldMesh && playerShieldMesh.visible) {
         playerShieldMesh.rotation.z += 0.02;
+      }
+
+      // Animate Atmospheric Micro-Particles
+      if (weatherParticles) {
+        const positions = weatherParticles.geometry.attributes.position.array;
+        for (let i = 0; i < WEATHER_PARTICLE_COUNT; i++) {
+          positions[i * 3 + 1] -= 0.025;
+          if (positions[i * 3 + 1] < 0) {
+            positions[i * 3 + 1] = 14;
+          }
+        }
+        weatherParticles.geometry.attributes.position.needsUpdate = true;
       }
 
       if (playerDuo && cameraMode && CAMERA_OFFSETS[cameraMode]) {
