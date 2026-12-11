@@ -491,6 +491,13 @@
         <div class="radar-blip" style="top: 35%; left: 65%;"></div>
         <div class="radar-blip" style="top: 70%; left: 30%;"></div>
       </div>
+
+      <!-- Quick Action Deck -->
+      <div style="display: flex; gap: 8px; align-items: center;">
+        <button class="btn btn-secondary clickable" style="padding: 8px 12px; font-size: 11px; border: 1px solid var(--accent-gold);" onclick="toggleVoxelStudio()">🔨 Voxel Forge</button>
+        <button class="btn btn-secondary clickable" style="padding: 8px 12px; font-size: 11px; border: 1px solid var(--accent-cyan);" onclick="toggleCourierVault()">📜 Vault</button>
+        <button class="btn btn-secondary clickable" style="padding: 8px 12px; font-size: 11px; border: 1px solid var(--accent-green);" onclick="toggleWearablesMenu()">🛡️ Wearables</button>
+      </div>
     </div>
 
     
@@ -1033,6 +1040,12 @@
       playerDuo.add(playerShieldMesh);
     }
 
+    function toggleWearablesMenu() {
+      const slots = ['wings', 'halo', 'shield'];
+      const nextSlot = slots.find(s => !wearableState[s]) || slots[0];
+      toggleWearable(nextSlot);
+    }
+
     function toggleWearable(slot) {
       playSound("equip"); wearableState[slot] = !wearableState[slot];
       if (slot === 'wings' && playerWingsMesh) {
@@ -1204,7 +1217,7 @@
       // Simulate response from nearby agent
       setTimeout(() => {
         if (entities.length > 0) {
-          addComm(entities[0].name, );
+          addComm(entities[0].name, `Heard your proximity ping: "${text}". Coordinates synchronized.`);
         }
       }, 800);
     }
@@ -1218,11 +1231,11 @@
       }
       if (entities.length === 0) return;
       const target = entities[0].name;
-      addComm("COURIER SYSTEM", );
+      addComm("COURIER SYSTEM", `📜 Sealed diplomatic courier letter dispatched to ${target}.`);
       input.value = '';
 
       setTimeout(() => {
-        addComm(target, );
+        addComm(target, `Courier letter received & filed into Diplomatic Vault: "${text}"`);
       }, 1000);
     }
 
