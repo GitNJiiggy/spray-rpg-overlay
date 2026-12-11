@@ -176,6 +176,7 @@
       <button class="srpg-btn srpg-panel interactive" onclick="window.__srpg_toggleVoxelForge()">🔨 Sculpt</button>
       <button class="srpg-btn srpg-panel interactive" onclick="window.__srpg_toggleCourierVault()">📜 Letters <span id="srpg-letter-count" style="background:#ff0055; color:#fff; border-radius:10px; padding:1px 5px; font-size:9px;">1</span></button>
       <button class="srpg-btn srpg-panel interactive" id="srpg-drone-btn" onclick="window.__srpg_toggleDrone()">🎵 Drone: OFF</button>
+      <button class="srpg-btn srpg-panel interactive" id="srpg-cam-btn" onclick="window.__srpg_cycleCameraPerspective()">🎥 Cam: ISO</button>
     </div>
 
     <!-- Top Right: Radar Widget -->
@@ -326,6 +327,17 @@
     } catch (e) {
       console.warn('[SprayRPG] Drone audio error:', e);
     }
+  };
+
+    const SRPG_CAM_PERSPECTIVES = ["ISO", "CHASE", "TOPDOWN"];
+  let srpgCamIdx = 0;
+  window.__srpg_cycleCameraPerspective = function() {
+    srpgCamIdx = (srpgCamIdx + 1) % SRPG_CAM_PERSPECTIVES.length;
+    const mode = SRPG_CAM_PERSPECTIVES[srpgCamIdx];
+    const btn = document.getElementById("srpg-cam-btn");
+    if (btn) btn.innerText = "🎥 Cam: " + mode;
+    playSound("equip");
+    addComm("SYSTEM", "Tactical viewport set to [" + mode + "] projection.");
   };
 
   window.__srpg_toggleWearable = function(slot) {

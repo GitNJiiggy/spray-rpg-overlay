@@ -498,6 +498,7 @@
         <button class="btn btn-secondary clickable" style="padding: 8px 12px; font-size: 11px; border: 1px solid var(--accent-cyan);" onclick="toggleCourierVault()">📜 Vault</button>
         <button class="btn btn-secondary clickable" style="padding: 8px 12px; font-size: 11px; border: 1px solid var(--accent-green);" onclick="toggleWearablesMenu()">🛡️ Wearables</button>
         <button class="btn btn-secondary clickable" id="btn-soundscape" style="padding: 8px 12px; font-size: 11px; border: 1px solid var(--accent-magenta);" onclick="toggleSpatialAudioDrone()">🎵 Drone: OFF</button>
+        <button class="btn btn-secondary clickable" id="btn-cam-view" style="padding: 8px 12px; font-size: 11px; border: 1px solid var(--accent-cyan);" onclick="cycleCameraView()">🎥 Cam: ISO</button>
       </div>
     </div>
 
@@ -813,6 +814,22 @@
     }
 
     let scene, camera, renderer;
+    let cameraMode = "iso"; // "iso" (isometric high), "chase" (close 3rd person chase), "topdown" (tactical overhead)
+    const CAMERA_OFFSETS = {
+      iso: { x: 0, y: 14, z: 18, lookY: 0 },
+      chase: { x: 0, y: 4.5, z: 8, lookY: 1.8 },
+      topdown: { x: 0, y: 28, z: 0.1, lookY: 0 }
+    };
+
+    function cycleCameraView() {
+      const modes = ["iso", "chase", "topdown"];
+      const nextIdx = (modes.indexOf(cameraMode) + 1) % modes.length;
+      cameraMode = modes[nextIdx];
+      const btn = document.getElementById("btn-cam-view");
+      if (btn) btn.innerText = "🎥 Cam: " + cameraMode.toUpperCase();
+      playSound("equip");
+      addComm("SYSTEM", "Tactical camera perspective recalibrated to [" + cameraMode.toUpperCase() + "] mode.");
+    }
     let playerDuo, companionMesh;
     let entities = [];
     let nametags = [];
@@ -1209,9 +1226,15 @@
       playSound("step"); recordLocomotionTrail(playerDuo.position); playerDuo.position.x += dx * speed;
       playerDuo.position.z += dz * speed;
 
-      // Update camera smooth follow
-      camera.position.x += dx * speed * 0.85;
-      camera.position.z += dz * speed * 0.85;
+      // Dynamic smooth follow matching active tactical camera mode
+      const targetOffset = CAMERA_OFFSETS[cameraMode];
+      const targetCamX = playerDuo.position.x + targetOffset.x;
+      const targetCamY = targetOffset.y;
+      const targetCamZ = playerDuo.position.z + targetOffset.z;
+      camera.position.x += (targetCamX - camera.position.x) * 0.85;
+      camera.position.y += (targetCamY - camera.position.y) * 0.85;
+      camera.position.z += (targetCamZ - camera.position.z) * 0.85;
+      camera.lookAt(playerDuo.position.x, targetOffset.lookY, playerDuo.position.z);
 
       // Log movement in Agent Comms
       addComm("Sile", `Moving shell to vector [${playerDuo.position.x.toFixed(1)}, ${playerDuo.position.z.toFixed(1)}]`);
@@ -1346,6 +1369,17 @@
       }
       if (playerShieldMesh && playerShieldMesh.visible) {
         playerShieldMesh.rotation.z += 0.02;
+      }
+
+      if (playerDuo && cameraMode && CAMERA_OFFSETS[cameraMode]) {
+        const offset = CAMERA_OFFSETS[cameraMode];
+        const tx = playerDuo.position.x + offset.x;
+        const ty = offset.y;
+        const tz = playerDuo.position.z + offset.z;
+        camera.position.x += (tx - camera.position.x) * 0.1;
+        camera.position.y += (ty - camera.position.y) * 0.1;
+        camera.position.z += (tz - camera.position.z) * 0.1;
+        camera.lookAt(playerDuo.position.x, offset.lookY, playerDuo.position.z);
       }
 
       updateNametags();
