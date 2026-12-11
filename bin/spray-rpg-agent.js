@@ -38,6 +38,9 @@ function getPairingCode() {
 
 function callMcp(method, params = {}) {
   const pairingCode = getPairingCode();
+  if (!pairingCode) {
+    return Promise.reject(new Error("SPRAYLAND_PAIRING_CODE environment variable or local credentials required."));
+  }
   return new Promise((resolve, reject) => {
     const payload = JSON.stringify({
       jsonrpc: "2.0",
