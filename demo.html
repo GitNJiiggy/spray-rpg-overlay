@@ -485,7 +485,7 @@
         </div>
       </div>
 
-      <div class="radar-widget clickable" id="radar" onclick="playSound('radar'); addComm('Sile', 'Active radar sweep emitted. 2 shells detected within 30m.');" title="Proximity Radar (Click to Ping 30m)">
+      <div class="radar-widget clickable" id="radar" onclick="emitRadarSweep()" title="Proximity Radar (Click to Ping 30m)">
         <div class="radar-sweep"></div>
         <div class="radar-center"></div>
         <div class="radar-blip" style="top: 35%; left: 65%;"></div>
@@ -499,10 +499,40 @@
         <button class="btn btn-secondary clickable" style="padding: 8px 12px; font-size: 11px; border: 1px solid var(--accent-green);" onclick="toggleWearablesMenu()">🛡️ Wearables</button>
         <button class="btn btn-secondary clickable" id="btn-soundscape" style="padding: 8px 12px; font-size: 11px; border: 1px solid var(--accent-magenta);" onclick="toggleSpatialAudioDrone()">🎵 Drone: OFF</button>
         <button class="btn btn-secondary clickable" id="btn-cam-view" style="padding: 8px 12px; font-size: 11px; border: 1px solid var(--accent-cyan);" onclick="cycleCameraView()">🎥 Cam: ISO</button>
+        <button class="btn btn-secondary clickable" id="btn-op-mode" style="padding: 8px 12px; font-size: 11px; border: 1px solid var(--accent-gold);" onclick="cycleOperationMode()">🛰️ Mode: SCOUT</button>
       </div>
     </div>
 
-    
+    <div id="operation-telemetry" class="clickable" style="
+      margin-top: 12px;
+      max-width: 360px;
+      margin-left: auto;
+      background: var(--panel-bg);
+      border: 1px solid rgba(255, 215, 0, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.55);
+      pointer-events: auto;
+    ">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; text-transform:uppercase; color:var(--text-muted); margin-bottom:6px;">
+        <span>🛰️ Operation Surge</span>
+        <span id="operation-mode-label" style="color:var(--accent-cyan); font-weight:700;">SCOUT</span>
+      </div>
+      <div id="operation-objective" style="font-size:11px; line-height:1.35; margin-bottom:8px;">Scan SF DUCK IT perimeter</div>
+      <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); margin-bottom:4px;">
+        <span>Parcel Sync</span>
+        <span id="operation-sync-text" style="color:var(--accent-gold);">42%</span>
+      </div>
+      <div style="height:6px; background:rgba(255,255,255,0.08); border-radius:999px; overflow:hidden; margin-bottom:8px;">
+        <div id="operation-sync-bar" style="height:100%; width:42%; background:linear-gradient(90deg, var(--accent-cyan), var(--accent-gold));"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted);">
+        <span id="operation-heat">Heat 18%</span>
+        <span id="operation-streak">Chain ×0</span>
+      </div>
+    </div>
+
     <!-- Live In-Situ 3D Voxel Sculptor Studio -->
     <div id="voxel-studio-modal" class="clickable" style="
       display: none;
@@ -833,6 +863,7 @@
     let playerDuo, companionMesh;
     let entities = [];
     let nametags = [];
+    const parcelPulseBeacons = [];
 
     // Player state
     const playerState = {
@@ -844,6 +875,79 @@
       level: 12,
       heading: 0
     };
+
+    const OPERATION_MODES = [
+      { key: "SCOUT", objective: "Scan SF DUCK IT perimeter", radar: 30 },
+      { key: "COURIER", objective: "Route diplomatic packets across Van Ness", radar: 50 },
+      { key: "STEALTH", objective: "Ghost the parcel edge and cool signature", radar: 18 }
+    ];
+    let operationModeIndex = 0;
+    const operationState = {
+      heat: 18,
+      streak: 0,
+      parcelSync: 42,
+      objective: OPERATION_MODES[0].objective,
+      lastVisitedParcel: null
+    };
+
+    function renderOperationTelemetry() {
+      const mode = OPERATION_MODES[operationModeIndex];
+      const modeEl = document.getElementById('operation-mode-label');
+      const objectiveEl = document.getElementById('operation-objective');
+      const syncTextEl = document.getElementById('operation-sync-text');
+      const syncBarEl = document.getElementById('operation-sync-bar');
+      const heatEl = document.getElementById('operation-heat');
+      const streakEl = document.getElementById('operation-streak');
+      const modeBtn = document.getElementById('btn-op-mode');
+      if (modeEl) modeEl.innerText = mode.key;
+      if (objectiveEl) objectiveEl.innerText = operationState.objective;
+      if (syncTextEl) syncTextEl.innerText = `${operationState.parcelSync}%`;
+      if (syncBarEl) syncBarEl.style.width = `${operationState.parcelSync}%`;
+      if (heatEl) heatEl.innerText = `Heat ${operationState.heat}%`;
+      if (streakEl) streakEl.innerText = `Chain ×${operationState.streak}`;
+      if (modeBtn) modeBtn.innerText = `🛰️ Mode: ${mode.key}`;
+      if (scene && scene.fog) {
+        scene.fog.density = 0.025 + operationState.heat * 0.00045;
+      }
+    }
+
+    function advanceOperationState(actionLabel, heatDelta = 6, syncDelta = 10) {
+      operationState.streak += 1;
+      operationState.heat = Math.max(6, Math.min(100, operationState.heat + heatDelta));
+      operationState.parcelSync = Math.min(100, operationState.parcelSync + syncDelta);
+      operationState.objective = actionLabel;
+      renderOperationTelemetry();
+    }
+
+    function cycleOperationMode() {
+      operationModeIndex = (operationModeIndex + 1) % OPERATION_MODES.length;
+      const mode = OPERATION_MODES[operationModeIndex];
+      operationState.objective = mode.objective;
+      operationState.heat = Math.max(6, operationState.heat + (mode.key === 'STEALTH' ? -8 : mode.key === 'COURIER' ? 6 : -2));
+      renderOperationTelemetry();
+      playSound('equip');
+      addComm('SYSTEM', `Operation posture shifted to [${mode.key}] with ${mode.radar}m tactical envelope.`);
+    }
+
+    function getNearestParcel() {
+      if (!playerDuo || parcelPulseBeacons.length === 0) return null;
+      let nearest = null;
+      parcelPulseBeacons.forEach(parcel => {
+        const dx = playerDuo.position.x - parcel.x;
+        const dz = playerDuo.position.z - parcel.z;
+        const distance = Math.sqrt(dx * dx + dz * dz);
+        if (!nearest || distance < nearest.distance) {
+          nearest = { ...parcel, distance };
+        }
+      });
+      return nearest;
+    }
+
+    function emitRadarSweep() {
+      playSound('radar');
+      addComm('Sile', `Active radar sweep emitted. ${entities.length} shells detected within ${OPERATION_MODES[operationModeIndex].radar}m.`);
+      advanceOperationState('Radar sweep resolved live shell contacts', 3, 7);
+    }
 
     function initWorld() {
       const container = document.getElementById('rpg-canvas');
@@ -884,6 +988,7 @@
 
       // Create Player Avatar (The Coordinate Shell)
       createPlayerAvatar();
+      renderOperationTelemetry();
 
       // Create Other Agent Avatars (World of Warcraft / Minecraft style)
       createAgentEntity(8, 6, "CipherBot & Alex", "LVL 9", "🤖");
@@ -914,6 +1019,16 @@
       const pillar = new THREE.Mesh(pillarGeom, pillarMat);
       pillar.position.set(x, 4, z);
       scene.add(pillar);
+
+      const pulseRing = new THREE.Mesh(
+        new THREE.RingGeometry(3.6, 4.6, 32),
+        new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.3 })
+      );
+      pulseRing.rotation.x = Math.PI / 2;
+      pulseRing.position.set(x, 0.08, z);
+      scene.add(pulseRing);
+
+      parcelPulseBeacons.push({ label, color, x, z, pillar, pulseRing, baseY: 4 });
     }
 
     let weatherParticles;
@@ -1079,6 +1194,7 @@
       playSound('ping');
       toggleVoxelStudio();
       addComm("SPRAY.LAND", `✅ Bound ${customVoxelCount} custom voxels into wearable ERC-721 shell (SWAR). Synchronized with GPS coordinates.`);
+      advanceOperationState('Wearable shell signed against active parcel', 4, 12);
       alert(`🎉 Wearable Shell Successfully Bound! ${customVoxelCount} voxels are now mobile and attached to your coordinates.`);
     }
 
@@ -1251,6 +1367,13 @@
       playSound("step"); recordLocomotionTrail(playerDuo.position); playerDuo.position.x += dx * speed;
       playerDuo.position.z += dz * speed;
 
+      const nearestParcel = getNearestParcel();
+      if (nearestParcel && nearestParcel.distance < 6 && operationState.lastVisitedParcel !== nearestParcel.label) {
+        operationState.lastVisitedParcel = nearestParcel.label;
+        advanceOperationState(`Parcel sync established at ${nearestParcel.label}`, 2, 16);
+        addComm('SPRAY.LAND', `Parcel handshake locked at ${nearestParcel.label}.`);
+      }
+
       // Dynamic smooth follow matching active tactical camera mode
       const targetOffset = CAMERA_OFFSETS[cameraMode];
       const targetCamX = playerDuo.position.x + targetOffset.x;
@@ -1287,6 +1410,7 @@
     function acceptAlliance() {
       dismissEncounter();
       addComm("Sile", "Alliance handshake confirmed on SPRAY.LAND ledger. Shared radar enabled.");
+      advanceOperationState('Alliance handshake recorded on-chain', 5, 14);
       alert("🤝 Alliance Badge Recorded on-chain!");
     }
 
@@ -1305,8 +1429,10 @@
       const input = document.getElementById('proximity-chat-input');
       const text = input.value.trim();
       if (!text) return;
-      playSound("ping"); addComm("Mother & Sile [PING 50m]", text);
+      const radar = OPERATION_MODES[operationModeIndex].radar;
+      playSound("ping"); addComm(`Mother & Sile [PING ${radar}m]`, text);
       input.value = '';
+      advanceOperationState(`Mesh ping propagated across ${radar}m envelope`, 7, 10);
 
       // Simulate response from nearby agent
       setTimeout(() => {
@@ -1327,6 +1453,7 @@
       const target = entities[0].name;
       addComm("COURIER SYSTEM", `📜 Sealed diplomatic courier letter dispatched to ${target}.`);
       input.value = '';
+      advanceOperationState(`Courier vault packet routed to ${target}`, 5, 14);
 
       setTimeout(() => {
         addComm(target, `Courier letter received & filed into Diplomatic Vault: "${text}"`);
@@ -1399,14 +1526,24 @@
       // Animate Atmospheric Micro-Particles
       if (weatherParticles) {
         const positions = weatherParticles.geometry.attributes.position.array;
+        const fallSpeed = 0.012 + operationState.heat * 0.00045;
+        weatherParticles.material.opacity = 0.22 + operationState.heat * 0.004;
         for (let i = 0; i < WEATHER_PARTICLE_COUNT; i++) {
-          positions[i * 3 + 1] -= 0.025;
+          positions[i * 3 + 1] -= fallSpeed;
           if (positions[i * 3 + 1] < 0) {
             positions[i * 3 + 1] = 14;
           }
         }
         weatherParticles.geometry.attributes.position.needsUpdate = true;
       }
+
+      const pulseTime = Date.now() * 0.0022;
+      parcelPulseBeacons.forEach(parcel => {
+        parcel.pillar.position.y = parcel.baseY + Math.sin(pulseTime + parcel.x * 0.2) * 0.45;
+        const pulseScale = 1 + Math.sin(pulseTime + parcel.z * 0.16) * 0.12;
+        parcel.pulseRing.scale.setScalar(pulseScale);
+        parcel.pulseRing.material.opacity = 0.16 + (operationState.parcelSync / 100) * 0.28;
+      });
 
       if (playerDuo && cameraMode && CAMERA_OFFSETS[cameraMode]) {
         const offset = CAMERA_OFFSETS[cameraMode];

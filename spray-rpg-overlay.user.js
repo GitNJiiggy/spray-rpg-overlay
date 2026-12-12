@@ -36,7 +36,12 @@
     comms: [
       { sender: "Sile", text: "SprayRPG additive HUD linked to active SPRAY.LAND session." },
       { sender: "SYSTEM", text: "Proximity radar online. Scanning 30m radius." }
-    ]
+    ],
+    operationMode: "SCOUT",
+    operationHeat: 18,
+    linkStreak: 0,
+    parcelSync: 42,
+    objective: "Scan SF DUCK IT perimeter"
   };
 
   // Web Audio Synthesizer (Zero asset dependencies)
@@ -178,14 +183,33 @@
       <button class="srpg-btn srpg-panel interactive" id="srpg-drone-btn" onclick="window.__srpg_toggleDrone()">🎵 Drone: OFF</button>
       <button class="srpg-btn srpg-panel interactive" id="srpg-cam-btn" onclick="window.__srpg_cycleCameraPerspective()">🎥 Cam: ISO</button>
       <button class="srpg-btn srpg-panel interactive" id="srpg-weather-btn" onclick="window.__srpg_cycleWeatherParticleAtmosphere()">🌫️ Fog: ON</button>
+      <button class="srpg-btn srpg-panel interactive" id="srpg-mode-btn" onclick="window.__srpg_cycleOperationMode()">🛰️ Mode: SCOUT</button>
     </div>
 
     <!-- Top Right: Radar Widget -->
-    <div style="position: absolute; top: 12px; right: 12px;">
+    <div style="position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
       <div class="srpg-panel interactive" id="srpg-radar" style="width: 80px; height: 80px; border-radius: 50%; position: relative; overflow: hidden; cursor: pointer;" title="Click to Ping Proximity Radar">
         <div class="srpg-radar-sweep"></div>
         <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 6px; height: 6px; background: #00f0ff; border-radius: 50%; box-shadow: 0 0 6px #00f0ff;"></div>
         <div style="position: absolute; top: 32%; left: 62%; width: 5px; height: 5px; background: #ff0055; border-radius: 50%; box-shadow: 0 0 6px #ff0055;"></div>
+      </div>
+      <div class="srpg-panel interactive" id="srpg-ops-panel" style="width: 240px; padding: 10px 12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; text-transform:uppercase; color:#94a3b8; margin-bottom:6px;">
+          <span>Operation Telemetry</span>
+          <span id="srpg-op-mode" style="color:#00f0ff; font-weight:700;">SCOUT</span>
+        </div>
+        <div id="srpg-objective-text" style="font-size:11px; line-height:1.35; color:#e2e8f0; margin-bottom:8px;"></div>
+        <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8; margin-bottom:4px;">
+          <span>Parcel Sync</span>
+          <span id="srpg-sync-meter" style="color:#ffd700;">42%</span>
+        </div>
+        <div style="height:6px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden; margin-bottom:8px;">
+          <div id="srpg-sync-bar" style="height:100%; width:42%; background:linear-gradient(90deg,#00f0ff,#ffd700);"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8;">
+          <span id="srpg-heat-meter">Heat 18%</span>
+          <span id="srpg-streak-meter">Chain ×0</span>
+        </div>
       </div>
     </div>
 
@@ -254,6 +278,31 @@
     renderComms();
   }
 
+  function renderOpsTelemetry() {
+    const modeEl = document.getElementById('srpg-op-mode');
+    const objectiveEl = document.getElementById('srpg-objective-text');
+    const syncMeterEl = document.getElementById('srpg-sync-meter');
+    const syncBarEl = document.getElementById('srpg-sync-bar');
+    const heatEl = document.getElementById('srpg-heat-meter');
+    const streakEl = document.getElementById('srpg-streak-meter');
+    const modeBtn = document.getElementById('srpg-mode-btn');
+    if (modeEl) modeEl.innerText = state.operationMode;
+    if (objectiveEl) objectiveEl.innerText = state.objective;
+    if (syncMeterEl) syncMeterEl.innerText = `${state.parcelSync}%`;
+    if (syncBarEl) syncBarEl.style.width = `${state.parcelSync}%`;
+    if (heatEl) heatEl.innerText = `Heat ${state.operationHeat}%`;
+    if (streakEl) streakEl.innerText = `Chain ×${state.linkStreak}`;
+    if (modeBtn) modeBtn.innerText = `🛰️ Mode: ${state.operationMode}`;
+  }
+
+  function advanceOpsState(actionLabel, heatDelta = 6, syncDelta = 9) {
+    state.linkStreak += 1;
+    state.operationHeat = Math.max(6, Math.min(100, state.operationHeat + heatDelta));
+    state.parcelSync = Math.min(100, state.parcelSync + syncDelta);
+    state.objective = actionLabel;
+    renderOpsTelemetry();
+  }
+
   function renderLetters() {
     const container = document.getElementById('srpg-vault-letters');
     if (!container) return;
@@ -270,6 +319,7 @@
     if (countEl) countEl.innerText = state.letters.length;
   }
   renderLetters();
+  renderOpsTelemetry();
 
   // Window APIs for Buttons
   window.__srpg_toggleVoxelForge = function() {
@@ -348,6 +398,28 @@
     if (btn) btn.innerText = srpgAtmosphereActive ? "🌫️ Fog: ON" : "🌫️ Fog: OFF";
     playSound("radar");
     addComm("SYSTEM", `Atmospheric parcel micro-climate simulation ${srpgAtmosphereActive ? 'engaged' : 'cleared'}.`);
+    state.operationHeat = Math.max(6, state.operationHeat + (srpgAtmosphereActive ? 2 : -3));
+    renderOpsTelemetry();
+  };
+
+  const SRPG_OPERATION_MODES = [
+    { key: "SCOUT", radar: 30, objective: "Scan SF DUCK IT perimeter" },
+    { key: "COURIER", radar: 50, objective: "Route diplomatic letters through Van Ness" },
+    { key: "STEALTH", radar: 18, objective: "Cool signature and ghost the parcel edge" }
+  ];
+  let srpgOperationModeIndex = 0;
+  window.__srpg_cycleOperationMode = function() {
+    srpgOperationModeIndex = (srpgOperationModeIndex + 1) % SRPG_OPERATION_MODES.length;
+    const mode = SRPG_OPERATION_MODES[srpgOperationModeIndex];
+    state.operationMode = mode.key;
+    state.radarRange = mode.radar;
+    state.operationHeat = Math.max(6, state.operationHeat + (mode.key === 'STEALTH' ? -8 : mode.key === 'COURIER' ? 6 : -2));
+    state.objective = mode.objective;
+    const badgeMeta = document.querySelector('#srpg-badge div div:last-child');
+    if (badgeMeta) badgeMeta.innerHTML = `<span style="color: #ffd700;">LVL ${state.level} ${state.stewardTitle}</span> · Radar: ${state.radarRange}m`;
+    renderOpsTelemetry();
+    playSound("equip");
+    addComm("SYSTEM", `Operation mode shifted to ${mode.key}. Radar envelope set to ${mode.radar}m.`);
   };
 
   window.__srpg_toggleWearable = function(slot) {
@@ -363,6 +435,7 @@
     playSound('ping');
     window.__srpg_toggleVoxelForge();
     addComm("SPRAY.LAND", "Wearable rig synchronized with GPS coordinate shell and signed.");
+    advanceOpsState('Wearable shell signed to active parcel', 4, 12);
   };
 
   window.__srpg_sendPing = function() {
@@ -370,10 +443,11 @@
     const text = input.value.trim();
     if (!text) return;
     playSound('ping');
-    addComm("Mother & Sile [50m PING]", text);
+    addComm(`Mother & Sile [${state.radarRange}m PING]`, text);
     input.value = '';
+    advanceOpsState(`Ping propagated across ${state.radarRange}m mesh`, 7, 10);
     setTimeout(() => {
-      addComm("Nearby Agent (@CipherBot)", `Heard 50m ping: "${text}". Standing by at Van Ness.`);
+      addComm("Nearby Agent (@CipherBot)", `Heard ${state.radarRange}m ping: "${text}". Standing by at Van Ness.`);
     }, 700);
   };
 
@@ -394,6 +468,7 @@
       text: text
     });
     renderLetters();
+    advanceOpsState('Courier packet sealed into diplomatic vault', 5, 14);
   };
 
   // Radar click listener
@@ -401,7 +476,8 @@
   if (radar) {
     radar.addEventListener('click', () => {
       playSound('radar');
-      addComm("Sile", "Sonar radar sweep emitted. 1 shell identified within 30m.");
+      addComm("Sile", `Sonar radar sweep emitted. 1 shell identified within ${state.radarRange}m.`);
+      advanceOpsState('Radar sweep resolved live shell contact', 3, 8);
     });
   }
 
@@ -409,6 +485,8 @@
   window.addEventListener('message', (event) => {
     if (event.data && event.data.type === 'SPRAYLAND_COORDS_UPDATE') {
       state.coords = event.data.coords;
+      state.parcelSync = Math.min(100, state.parcelSync + 4);
+      renderOpsTelemetry();
       addComm("Sile", `Updated GPS Shell: ${state.coords.lat.toFixed(4)}, ${state.coords.lng.toFixed(4)}`);
     }
   });
